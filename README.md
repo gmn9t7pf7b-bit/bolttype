@@ -8,9 +8,12 @@ Eigene Alternative zu Spokenly, gebaut am 2026-12-10.
   Kurzes Antippen oder Kürzel wie ⌘C lösen nichts aus.
 - **Umschalten:** `⌃⌥D` einmal = Start, nochmal = Stopp (frei belegbar). Klick auf die Kugel macht dasselbe.
 - **Esc** bricht eine Aufnahme ab.
-- **Kugel:** frei verschiebbar (ziehen), Scrollen = Größe, Rechtsklick = Menü. Position wird gemerkt.
-  Ruhe: kleine violette Murmel · Sprechen: flüssige Farben + Wellen nach Lautstärke · Erkennen: drehender Bogen ·
-  grün = eingefügt · blau = in der Zwischenablage · orange = Fehler (mit Hinweis).
+- **Anzeige:** kleiner runder Knopf aus dunklem Glas, frei verschiebbar (ziehen), Scrollen = Größe, Rechtsklick = Menü.
+  Ruhe: Mikrofon · Sprechen: weiße Wellenbalken + schillernder Ring/Halo nach Lautstärke · Erkennen: drei Punkte ·
+  grünes Häkchen = eingefügt · Pille „Kopiert ⌘V“ = Zwischenablage · Pille mit ⚠︎ = Fehler.
+- **Menüleiste:** Klick öffnet ein kleines Fenster (Status, Kürzel, letzter Text, Modell), Rechtsklick ein Menü.
+- **Design (seit 2026-12-10 abends):** Apple-Stil – dunkles Milchglas wie Dynamic Island/Siri, ein schillernder Akzent
+  (wie Apple Intelligence), Einstellungen mit Seitenleiste wie die Systemeinstellungen. Vorbilder: Spokenly (Pille unten), Blitztext (Menüleisten-Karten).
 - **Einfügen:** Steht der Cursor in einem Textfeld, wird eingefügt (alte Zwischenablage wird danach wiederhergestellt).
   Sonst bleibt der Text in der Zwischenablage (⌘V).
 

@@ -7,9 +7,11 @@
   `HotkeyManager` (Halte-Taste via NSEvent-Monitor, Umschalt-Kürzel via Carbon RegisterEventHotKey), `TextInserter` (AX-Fokusprüfung + ⌘V).
 - UI-Screenshots ohne Bildschirmfreigabe: `swift build && MURMEL_SNAPSHOT=/pfad .build/debug/Murmel` (nur Debug-Build).
 - Claude-Buddy-Hook (`~/.claude/settings.json`) matcht bisher nur `mcp__spokenly__ask_user_dictation` – für Murmel ggf. `mcp__murmel__ask_user_dictation` ergänzen.
+- Design-Tokens + gemeinsame Bausteine in `Design.swift` (`Brand.name` = Produktname an EINER Stelle, `Glass`, `WaveformBars`, `KeyCap`, `AppMark`).
 - Swift-Sprachmodus 5 (tools-version 5.9), damit Concurrency-Checks nicht blockieren.
 
 ## Stand
 - 2026-12-10: v1.0 gebaut, installiert, MCP in Claude Code eingetragen (Connected). Getestet: Build, MCP-Handshake, tools/list,
   Abbruch per notifications/cancelled, Token/Host/Origin-Abwehr, UI-Renderings. Offen: API-Key eintragen, Mikrofon + Bedienungshilfen
   erlauben, echter Sprachtest durch Jonas.
+- 2026-12-10 abends: Redesign im Apple-Stil (Jonas fand v1 „altbacken“). Name „Murmel“ gefällt Jonas nicht – neuer Name offen (Umbenennen: `Brand.name`, Bundle-Name/Info.plist, build.sh, MCP-Eintrag).
