@@ -4,7 +4,7 @@ import Combine
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = AppSettings.shared
     lazy var controller = DictationController(settings: settings)
     let status = AppStatus()
@@ -18,10 +18,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var trustTimer: Timer?
     private var wasTrusted = AXIsProcessTrusted()
     private var menuActions: [MenuAction] = []
+    private let nav = SettingsNavigation()
+    private let popover = NSPopover()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         orb = OrbController(controller: controller, settings: settings)
-        orb.onOpenSettings = { [weak self] in self?.openSettings() }
+        orb.onOpenSettings = { [weak self] in self?.openSettings(.general) }
         orb.show()
         questions = QuestionPanelController(controller: controller, orb: orb)
         setupStatusItem()
@@ -38,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         trustTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkTrust() }
         }
-        if (Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty { openSettings() }
+        if (Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty { openSettings(.recognition) }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -90,13 +92,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = statusItem.button {
-            let img = NSImage(systemSymbolName: "waveform.circle.fill", accessibilityDescription: "Murmel")
+            let img = NSImage(systemSymbolName: "waveform", accessibilityDescription: Brand.name)
             img?.isTemplate = true
             b.image = img
+            b.target = self
+            b.action = #selector(statusClicked)
+            b.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-        let menu = NSMenu()
-        menu.delegate = self
-        statusItem.menu = menu
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = NSHostingController(rootView: MenuPopoverView(
+            settings: settings, controller: controller, status: status,
+            openSettings: { [weak self] pane in
+                self?.popover.performClose(nil)
+                self?.openSettings(pane)
+            },
+            close: { [weak self] in self?.popover.performClose(nil) }))
+    }
+
+    @objc private func statusClicked() {
+        guard let b = statusItem.button else { return }
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            let menu = NSMenu()
+            menuNeedsUpdate(menu)
+            statusItem.menu = menu
+            b.performClick(nil)
+            statusItem.menu = nil
+            return
+        }
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -110,51 +139,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(it)
         }
         add(controller.isBusy ? "Diktat beenden" : "Diktat starten") { [weak self] in self?.controller.toggle() }
-        if let hk = settings.toggleHotkey {
-            let info = NSMenuItem(title: "Kurzbefehl: \(hk.display)  ·  Halten: \(settings.holdKey.title)", action: nil, keyEquivalent: "")
-            info.isEnabled = false
-            menu.addItem(info)
-        }
         menu.addItem(.separator())
-        if !controller.history.isEmpty {
-            let sub = NSMenu()
-            for item in controller.history.prefix(8) {
-                let a = MenuAction {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(item.text, forType: .string)
-                }
-                menuActions.append(a)
-                let title = item.text.count > 50 ? String(item.text.prefix(50)) + "…" : item.text
-                let it = NSMenuItem(title: title, action: #selector(MenuAction.fire), keyEquivalent: "")
-                it.target = a
-                sub.addItem(it)
-            }
-            let parent = NSMenuItem(title: "Letzte Diktate (kopieren)", action: nil, keyEquivalent: "")
-            parent.submenu = sub
-            menu.addItem(parent)
-        }
-        add(settings.orbVisibility == .always ? "Kugel nur beim Diktieren zeigen" : "Kugel immer zeigen") { [weak self] in
+        add(settings.orbVisibility == .always ? "Anzeige nur beim Diktieren zeigen" : "Anzeige immer zeigen") { [weak self] in
             guard let self else { return }
             self.settings.orbVisibility = self.settings.orbVisibility == .always ? .active : .always
         }
-        add("Kugel-Position zurücksetzen") { [weak self] in self?.orb.resetPosition() }
+        add("Anzeige-Position zurücksetzen") { [weak self] in self?.orb.resetPosition() }
         menu.addItem(.separator())
-        add("Einstellungen …", key: ",") { [weak self] in self?.openSettings() }
-        add("Murmel beenden", key: "q") { NSApp.terminate(nil) }
+        add("Einstellungen …", key: ",") { [weak self] in self?.openSettings(.general) }
+        add("\(Brand.name) beenden", key: "q") { NSApp.terminate(nil) }
     }
 
     // MARK: Settings window
 
-    func openSettings() {
+    func openSettings(_ pane: SettingsPane = .general) {
         status.refresh()
+        nav.pane = pane
         if settingsWindow == nil {
-            let view = SettingsView(settings: settings, controller: controller, status: status) { [weak self] suspend in
+            let view = SettingsView(settings: settings, controller: controller, status: status, nav: nav) { [weak self] suspend in
                 guard let self else { return }
                 if suspend { self.hotkeys.suspendToggle() } else { self.hotkeys.registerToggle(self.settings.toggleHotkey) }
             }
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = "Murmel"
-            w.styleMask = [.titled, .closable, .miniaturizable]
+            w.title = Brand.name
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.titlebarAppearsTransparent = true
+            w.toolbarStyle = .unified
+            w.setContentSize(NSSize(width: 780, height: 560))
             w.isReleasedWhenClosed = false
             w.center()
             settingsWindow = w

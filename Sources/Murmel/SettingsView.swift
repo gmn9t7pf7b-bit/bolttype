@@ -17,29 +17,184 @@ final class AppStatus: ObservableObject {
     }
 }
 
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case general, recognition, shortcuts, appearance, claude, history
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: return "Allgemein"
+        case .recognition: return "Erkennung"
+        case .shortcuts: return "Tastenkürzel"
+        case .appearance: return "Anzeige"
+        case .claude: return "Claude"
+        case .history: return "Verlauf"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape.fill"
+        case .recognition: return "waveform"
+        case .shortcuts: return "command"
+        case .appearance: return "circle.circle.fill"
+        case .claude: return "sparkles"
+        case .history: return "clock.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .general: return Color(white: 0.55)
+        case .recognition: return .blue
+        case .shortcuts: return .indigo
+        case .appearance: return .purple
+        case .claude: return .orange
+        case .history: return .green
+        }
+    }
+}
+
+final class SettingsNavigation: ObservableObject {
+    @Published var pane: SettingsPane? = .general
+}
+
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var controller: DictationController
     @ObservedObject var status: AppStatus
+    @ObservedObject var nav: SettingsNavigation
     var onSuspendHotkey: (Bool) -> Void
 
     var body: some View {
-        TabView {
-            RecognitionTab(settings: settings)
-                .tabItem { Label("Erkennung", systemImage: "waveform") }
-            KeysTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
-                .tabItem { Label("Tasten", systemImage: "keyboard") }
-            OrbTab(settings: settings)
-                .tabItem { Label("Kugel", systemImage: "circle.circle") }
-            ClaudeTab(controller: controller, status: status)
-                .tabItem { Label("Claude", systemImage: "sparkles") }
-            SystemTab(settings: settings, status: status)
-                .tabItem { Label("System", systemImage: "lock.shield") }
-            HistoryTab(controller: controller)
-                .tabItem { Label("Verlauf", systemImage: "clock") }
+        NavigationSplitView {
+            List(selection: $nav.pane) {
+                ForEach(SettingsPane.allCases) { pane in
+                    Label { Text(pane.title) } icon: { SettingsIcon(symbol: pane.symbol, color: pane.color, size: 20) }
+                        .tag(pane)
+                        .padding(.vertical, 2)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 240)
+        } detail: {
+            Group {
+                switch nav.pane ?? .general {
+                case .general: GeneralPane(settings: settings, controller: controller, status: status)
+                case .recognition: RecognitionTab(settings: settings)
+                case .shortcuts: KeysTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
+                case .appearance: OrbTab(settings: settings)
+                case .claude: ClaudeTab(controller: controller, status: status)
+                case .history: HistoryTab(controller: controller)
+                }
+            }
+            .navigationTitle((nav.pane ?? .general).title)
         }
-        .padding(.top, 6)
-        .frame(width: 600, height: 520)
+        .frame(minWidth: 760, minHeight: 540)
+    }
+}
+
+// MARK: - Allgemein
+
+struct GeneralPane: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var controller: DictationController
+    @ObservedObject var status: AppStatus
+
+    private var ready: Bool {
+        status.accessibility && status.mic == .authorized && !(Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 16) {
+                    AppMark(size: 58)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Brand.name).font(.system(size: 22, weight: .bold))
+                        HStack(spacing: 6) {
+                            Circle().fill(ready ? DS.success : DS.warning).frame(width: 7, height: 7)
+                            Text(ready ? "Bereit zum Diktieren" : "Noch nicht ganz eingerichtet")
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.system(size: 12.5))
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 6)
+                VStack(alignment: .leading, spacing: 10) {
+                    shortcutRow(keys: settings.holdKey == .none ? [] : [settings.holdKey.short], text: "halten, sprechen, loslassen")
+                    if let hk = settings.toggleHotkey {
+                        shortcutRow(keys: [hk.display], text: "drücken zum Starten, nochmal zum Stoppen")
+                    }
+                    shortcutRow(keys: ["esc"], text: "bricht eine Aufnahme ab")
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Berechtigungen") {
+                permissionRow("Mikrofon", symbol: "mic.fill", color: .red, ok: status.mic == .authorized,
+                              detail: status.mic == .authorized ? "Erlaubt" : "Fehlt") {
+                    if status.mic == .notDetermined {
+                        AVCaptureDevice.requestAccess(for: .audio) { _ in }
+                    } else {
+                        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+                    }
+                }
+                permissionRow("Bedienungshilfen", symbol: "accessibility", color: .blue, ok: status.accessibility,
+                              detail: status.accessibility ? "Erlaubt" : "Für Tasten + Einfügen") {
+                    let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+                    AXIsProcessTrustedWithOptions(opts)
+                    open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+                }
+            }
+
+            Section {
+                Toggle("Bei Anmeldung starten", isOn: Binding(
+                    get: { status.launchAtLogin },
+                    set: { on in
+                        do {
+                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                        } catch {}
+                        status.refresh()
+                    }))
+                Toggle("Zwischenablage nach dem Einfügen wiederherstellen", isOn: $settings.restoreClipboard)
+                Toggle("Leise Töne bei Start und Stopp", isOn: $settings.sounds)
+            } footer: {
+                Text("Steht der Cursor in keinem Textfeld, landet der Text in der Zwischenablage (⌘V).")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func shortcutRow(keys: [String], text: String) -> some View {
+        HStack(spacing: 6) {
+            ForEach(keys, id: \.self) { KeyCap($0) }
+            Text(text).foregroundStyle(.secondary)
+        }
+        .font(.system(size: 12.5))
+    }
+
+    private func permissionRow(_ title: String, symbol: String, color: Color, ok: Bool, detail: String,
+                               action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            SettingsIcon(symbol: symbol, color: color, size: 22)
+            Text(title)
+            Spacer()
+            if ok {
+                Label(detail, systemImage: "checkmark.circle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(DS.success)
+            } else {
+                Text(detail).foregroundStyle(.secondary)
+                Button("Erlauben …", action: action)
+            }
+        }
+    }
+
+    private func open(_ url: String) {
+        if let u = URL(string: url) { NSWorkspace.shared.open(u) }
     }
 }
 
@@ -236,7 +391,7 @@ struct OrbTab: View {
         Form {
             Section {
                 LabeledContent("Größe") {
-                    Slider(value: $settings.orbSize, in: 28...96) { EmptyView() } minimumValueLabel: {
+                    Slider(value: $settings.orbSize, in: 26...72) { EmptyView() } minimumValueLabel: {
                         Image(systemName: "circle.fill").font(.system(size: 7))
                     } maximumValueLabel: {
                         Image(systemName: "circle.fill").font(.system(size: 14))
@@ -248,9 +403,8 @@ struct OrbTab: View {
                 Picker("Anzeigen", selection: $settings.orbVisibility) {
                     ForEach(OrbVisibility.allCases) { Text($0.title).tag($0) }
                 }
-                Toggle("Leise Töne bei Start/Stopp", isOn: $settings.sounds)
             } header: { Text("Aussehen") } footer: {
-                Text("Kugel einfach mit der Maus verschieben. Scrollen über der Kugel ändert die Größe, Rechtsklick öffnet ein Menü.").foregroundStyle(.secondary)
+                Text("Die Anzeige einfach mit der Maus verschieben. Scrollen darüber ändert die Größe, Rechtsklick öffnet ein Menü.").foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -264,7 +418,7 @@ struct ClaudeTab: View {
     @ObservedObject var status: AppStatus
     @State private var copied = false
 
-    static let command = "claude mcp add --scope user murmel -- /Applications/Murmel.app/Contents/MacOS/murmel-mcp"
+    static var command: String { "claude mcp add --scope user \(Brand.name.lowercased()) -- /Applications/\(Brand.name).app/Contents/MacOS/murmel-mcp" }
 
     var body: some View {
         Form {
@@ -272,7 +426,7 @@ struct ClaudeTab: View {
                 LabeledContent("MCP-Server", value: status.mcp)
                 LabeledContent("Werkzeug", value: "ask_user_dictation")
             } header: { Text("Rückfragen per Sprache") } footer: {
-                Text("Claude Code stellt dir über Murmel Fragen. Die Karte erscheint neben der Kugel – sprechen, Enter drücken (oder Esc zum Überspringen).").foregroundStyle(.secondary)
+                Text("Claude Code stellt dir Fragen, du antwortest per Sprache. Die Karte erscheint neben der Anzeige – sprechen, Enter drücken (oder Esc zum Überspringen).").foregroundStyle(.secondary)
             }
             Section("In Claude Code eintragen (einmalig, im Terminal)") {
                 Text(Self.command)
@@ -287,71 +441,13 @@ struct ClaudeTab: View {
                     Spacer()
                     Button("Testfrage stellen") {
                         Task { @MainActor in
-                            _ = await controller.ask(questions: ["Testfrage: Wie klingt Murmel für dich?"], key: nil)
+                            _ = await controller.ask(questions: ["Testfrage: Wie klingt \(Brand.name) für dich?"], key: nil)
                         }
                     }
                 }
             }
         }
         .formStyle(.grouped)
-    }
-}
-
-// MARK: - System
-
-struct SystemTab: View {
-    @ObservedObject var settings: AppSettings
-    @ObservedObject var status: AppStatus
-
-    var body: some View {
-        Form {
-            Section {
-                permissionRow("Mikrofon", ok: status.mic == .authorized,
-                              detail: status.mic == .authorized ? "erlaubt" : "fehlt") {
-                    if status.mic == .notDetermined {
-                        AVCaptureDevice.requestAccess(for: .audio) { _ in }
-                    } else {
-                        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
-                    }
-                }
-                permissionRow("Bedienungshilfen", ok: status.accessibility,
-                              detail: status.accessibility ? "erlaubt" : "nötig für Tasten + Einfügen") {
-                    let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-                    AXIsProcessTrustedWithOptions(opts)
-                    open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-                }
-            } header: { Text("Berechtigungen") }
-
-            Section {
-                Toggle("Bei Anmeldung starten", isOn: Binding(
-                    get: { status.launchAtLogin },
-                    set: { on in
-                        do {
-                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                        } catch {}
-                        status.refresh()
-                    }))
-                Toggle("Zwischenablage nach dem Einfügen wiederherstellen", isOn: $settings.restoreClipboard)
-            } header: { Text("Allgemein") } footer: {
-                Text("Steht der Cursor in keinem Textfeld, bleibt der Text in der Zwischenablage (⌘V).").foregroundStyle(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    private func permissionRow(_ title: String, ok: Bool, detail: String, action: @escaping () -> Void) -> some View {
-        HStack {
-            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .foregroundStyle(ok ? .green : .orange)
-            Text(title)
-            Spacer()
-            Text(detail).foregroundStyle(.secondary)
-            if !ok { Button("Erlauben …", action: action) }
-        }
-    }
-
-    private func open(_ url: String) {
-        if let u = URL(string: url) { NSWorkspace.shared.open(u) }
     }
 }
 

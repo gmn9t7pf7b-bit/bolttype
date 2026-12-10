@@ -67,6 +67,17 @@ enum HoldKey: String, CaseIterable, Identifiable {
         }
     }
 
+    var short: String {
+        switch self {
+        case .none: return "–"
+        case .rightCommand: return "rechte ⌘"
+        case .rightOption: return "rechte ⌥"
+        case .rightControl: return "rechte ⌃"
+        case .rightShift: return "rechte ⇧"
+        case .fn: return "fn"
+        }
+    }
+
     var keyCode: UInt16 {
         switch self {
         case .none: return 0xFFFF
@@ -140,7 +151,7 @@ final class AppSettings: ObservableObject {
             }
         }
     }
-    @Published var orbSize: Double { didSet { d.set(orbSize, forKey: "orbSize") } }
+    @Published var orbSize: Double { didSet { d.set(orbSize, forKey: "orbSize2") } }
     @Published var idleOpacity: Double { didSet { d.set(idleOpacity, forKey: "idleOpacity") } }
     @Published var orbVisibility: OrbVisibility { didSet { d.set(orbVisibility.rawValue, forKey: "orbVisibility") } }
     @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
@@ -173,8 +184,8 @@ final class AppSettings: ObservableObject {
         } else {
             toggleHotkey = .defaultToggle
         }
-        orbSize = d.object(forKey: "orbSize") as? Double ?? 44
-        idleOpacity = d.object(forKey: "idleOpacity") as? Double ?? 0.8
+        orbSize = d.object(forKey: "orbSize2") as? Double ?? 38
+        idleOpacity = d.object(forKey: "idleOpacity") as? Double ?? 0.9
         orbVisibility = OrbVisibility(rawValue: d.string(forKey: "orbVisibility") ?? "") ?? .always
         sounds = d.object(forKey: "sounds") as? Bool ?? true
         restoreClipboard = d.object(forKey: "restoreClipboard") as? Bool ?? true
