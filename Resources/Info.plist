@@ -13,6 +13,7 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Riffex erkennt Sprache auf Wunsch direkt auf diesem Mac, ohne Internet.</string>
     <key>NSMicrophoneUsageDescription</key><string>Riffex nimmt deine Stimme auf, um sie in Text umzuwandeln.</string>
 </dict>
 </plist>

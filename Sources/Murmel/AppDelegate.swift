@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         trustTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkTrust() }
         }
-        if (Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty { openSettings(.recognition) }
+        if !settings.provider.hasKey { openSettings(.recognition) }
     }
 
     /// Menu-bar apps have no main menu, so ⌘V/⌘C/⌘X/⌘A/⌘Z never reach text fields (z. B. das API-Key-Feld).

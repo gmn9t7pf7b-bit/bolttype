@@ -4,11 +4,12 @@ import Combine
 import Foundation
 
 enum Provider: String, CaseIterable, Identifiable {
-    case elevenlabs, openai, gemini, groq, custom
+    case local, elevenlabs, openai, gemini, groq, custom
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .local: return "Auf dem Gerät (offline, kostenlos)"
         case .elevenlabs: return "ElevenLabs"
         case .openai: return "OpenAI"
         case .gemini: return "Google Gemini"
@@ -23,13 +24,14 @@ enum Provider: String, CaseIterable, Identifiable {
         case .elevenlabs: return ["scribe_v3_live", "scribe_v2_realtime"]
         case .openai: return ["gpt-live-transcribe", "gpt-transcribe", "gpt-realtime-whisper"]
         case .gemini: return ["gemini-transcribe-live-1", "gemini-3.5-transcribe-live"]
-        case .groq, .custom: return []
+        case .groq, .custom, .local: return []
         }
     }
 
     /// Models for normal recognition (upload after speaking).
     var batchModels: [String] {
         switch self {
+        case .local: return [LocalRecognizer.modelID]
         case .elevenlabs: return ["scribe_v3", "scribe_v2"]
         case .openai: return ["gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe", "whisper-1"]
         case .gemini: return ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
@@ -41,7 +43,7 @@ enum Provider: String, CaseIterable, Identifiable {
     /// Text models for post-processing – nil = provider has no text models.
     var textModels: [String]? {
         switch self {
-        case .elevenlabs: return nil
+        case .elevenlabs, .local: return nil
         case .openai: return ["gpt-5.4-nano", "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"]
         case .gemini: return ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.6-flash"]
         case .groq: return ["llama-3.3-70b-versatile"]
@@ -59,7 +61,7 @@ enum Provider: String, CaseIterable, Identifiable {
         case .groq: return "https://api.groq.com/openai/v1"
         case .gemini: return "https://generativelanguage.googleapis.com/v1beta/openai"
         case .custom: return custom
-        case .elevenlabs: return ""
+        case .elevenlabs, .local: return ""
         }
     }
 
@@ -68,6 +70,7 @@ enum Provider: String, CaseIterable, Identifiable {
 
     var keyHint: String {
         switch self {
+        case .local: return "Kein Key nötig"
         case .elevenlabs: return "elevenlabs.io → Developers → API Keys (Recht „Speech to Text“)"
         case .openai: return "platform.openai.com → API keys"
         case .gemini: return "aistudio.google.com → Get API key"
@@ -77,7 +80,7 @@ enum Provider: String, CaseIterable, Identifiable {
     }
 
     var keychainAccount: String { "apikey.\(rawValue)" }
-    var hasKey: Bool { !(Keychain.get(keychainAccount) ?? "").isEmpty }
+    var hasKey: Bool { self == .local || !(Keychain.get(keychainAccount) ?? "").isEmpty }
 
     static func priceHint(model: String) -> String? {
         switch model {

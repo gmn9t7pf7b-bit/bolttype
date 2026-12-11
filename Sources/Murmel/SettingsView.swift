@@ -114,7 +114,7 @@ struct GeneralPane: View {
     @ObservedObject var status: AppStatus
 
     private var ready: Bool {
-        status.accessibility && status.mic == .authorized && !(Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty
+        status.accessibility && status.mic == .authorized && settings.provider.hasKey
     }
 
     var body: some View {
@@ -251,7 +251,11 @@ struct RecognitionTab: View {
                     .foregroundStyle(.secondary)
             }
 
-            APIKeySection(provider: settings.provider, baseURL: settings.baseURL)
+            if settings.provider == .local {
+                LocalCheckSection(settings: settings)
+            } else {
+                APIKeySection(provider: settings.provider, baseURL: settings.baseURL)
+            }
         }
         .formStyle(.grouped)
     }
@@ -1007,6 +1011,61 @@ struct UpdateSection: View {
         case .downloading: return "Lädt …"
         case .installing: return "Installiert – \(Brand.name) startet gleich neu"
         case let .failed(m): return m
+        }
+    }
+}
+
+// MARK: - Erkennung auf dem Gerät
+
+struct LocalCheckSection: View {
+    @ObservedObject var settings: AppSettings
+    @State private var availability: (ok: Bool, detail: String)?
+    @State private var testing = false
+    @State private var result: String?
+
+    private let device = LocalRecognizer.device
+
+    var body: some View {
+        Section {
+            LabeledContent("Engine", value: LocalRecognizer.engineName)
+            LabeledContent("Dieser Mac", value: "\(device.chip.isEmpty ? (device.appleSilicon ? "Apple Silicon" : "Intel") : device.chip)")
+            LabeledContent("Ausstattung", value: "\(device.memoryGB) GB Arbeitsspeicher · \(device.freeDiskGB) GB frei · \(device.os)")
+            LabeledContent("Sprache") {
+                if let a = availability {
+                    Label(a.detail, systemImage: a.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .foregroundStyle(a.ok ? DS.success : DS.warning)
+                } else {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            HStack {
+                Text(result ?? "Misst mit einem gesprochenen Testsatz, wie schnell und genau dein Mac erkennt.")
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                Spacer()
+                if testing { ProgressView().controlSize(.small) } else { Button("Geschwindigkeit testen") { test() } }
+            }
+        } header: { Text("Erkennung auf dem Gerät") } footer: {
+            Text("Ton und Text verlassen den Mac nicht – keine Kosten, kein Konto. Etwas weniger genau als die Cloud-Modelle, besonders bei Namen und Fachbegriffen (dafür hilft das Wörterbuch). Die Modi mit Textmodell nutzen weiter den Anbieter unter „Modi“; für ganz offline den Modus „Wortgenau“ wählen.")
+                .foregroundStyle(.secondary)
+        }
+        .task(id: settings.language) { availability = await LocalRecognizer.availability(settings.language) }
+    }
+
+    private func test() {
+        testing = true
+        result = nil
+        Task { @MainActor in
+            let r = await LocalRecognizer.benchmark(language: settings.language)
+            if let e = r.error {
+                result = "✗ \(e)"
+            } else {
+                let factor = r.seconds > 0 ? r.audio / r.seconds : 0
+                let verdict = factor >= 4 ? "flüssig nutzbar" : factor >= 1.5 ? "nutzbar, mit kurzer Wartezeit" : "eher langsam – Cloud empfohlen"
+                result = String(format: "%.0f s Sprache in %.1f s erkannt (%.0f× Echtzeit) – %@.\nErkannt: „%@“",
+                                r.audio, r.seconds, factor, verdict, r.text)
+            }
+            testing = false
         }
     }
 }

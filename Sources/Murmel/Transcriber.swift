@@ -40,9 +40,11 @@ enum Transcriber {
     }
 
     static func transcribe(_ wav: Data, config: TranscriptionConfig) async throws -> String {
+        if config.provider == .local { return try await LocalRecognizer.transcribe(wav, language: config.language) }
         guard !config.apiKey.isEmpty else { throw TranscriptionError.noKey }
         guard isSafeModel(config.model) else { throw TranscriptionError.badModel }
         switch config.provider {
+        case .local: return ""
         case .elevenlabs: return try await elevenLabs(wav, config)
         case .gemini: return try await gemini(wav, config)
         case .openai, .groq, .custom: return try await openAICompatible(wav, config)
@@ -149,6 +151,8 @@ enum Transcriber {
     static func testKey(provider: Provider, baseURL: String, apiKey: String) async -> String {
         var req: URLRequest
         switch provider {
+        case .local:
+            return "✓ Kein Key nötig"
         case .elevenlabs:
             req = URLRequest(url: URL(string: "https://api.elevenlabs.io/v1/models")!, timeoutInterval: 15)
             req.setValue(apiKey, forHTTPHeaderField: "xi-api-key")

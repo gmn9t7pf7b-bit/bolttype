@@ -120,7 +120,7 @@ struct MenuPopoverView: View {
     }
 
     private var statusText: String {
-        if (Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty { return "API-Key fehlt" }
+        if !settings.provider.hasKey { return "API-Key fehlt" }
         if !status.accessibility { return "Bedienungshilfen-Freigabe fehlt" }
         if status.mic != .authorized { return "Mikrofon-Freigabe fehlt" }
         switch controller.phase {
