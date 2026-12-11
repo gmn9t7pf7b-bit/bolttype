@@ -1,61 +1,84 @@
-# Riffex (früher Murmel) – Diktieren mit kleiner Kugel
+# Riffex – Diktieren mit kleiner Kugel
 
-Native macOS-App (Swift, Intel + Apple Silicon, ab macOS 14) zum Diktieren per Cloud-Erkennung mit eigenem API-Key.
-Eigene Alternative zu Spokenly, gebaut am 2026-12-10.
+Sprechen statt tippen – auf **macOS** und **Windows**. Eine kleine, verschiebbare Kugel zeigt, dass zugehört wird;
+der erkannte Text landet direkt dort, wo der Cursor steht. Erkennung über Anbieter deiner Wahl
+(ElevenLabs, OpenAI, Google Gemini, Groq oder ein eigener OpenAI-kompatibler Endpunkt) mit **deinem eigenen API-Key**.
 
-## Bedienung
-- **Halten:** rechte ⌘-Taste gedrückt halten → sprechen → loslassen → Text wird eingefügt. (Einstellbar: rechte ⌥/⌃/⇧, fn.)
-  Kurzes Antippen oder Kürzel wie ⌘C lösen nichts aus.
-- **Umschalten:** `⌃⌥D` einmal = Start, nochmal = Stopp (frei belegbar). Klick auf die Kugel macht dasselbe.
-- **Return** beendet eine per Kürzel gestartete Aufnahme und fügt ein (Return wird dabei abgefangen). **Esc** bricht ab.
-- **Anzeige:** kleiner runder Knopf aus dunklem Glas, frei verschiebbar (ziehen), Scrollen = Größe, Rechtsklick = Menü.
-  Ruhe: Mikrofon · Sprechen: weiße Wellenbalken + schillernder Ring/Halo nach Lautstärke · Erkennen: drei Punkte ·
-  grünes Häkchen = eingefügt · Pille „Kopiert ⌘V“ = Zwischenablage · Pille mit ⚠︎ = Fehler.
-- **Menüleiste:** Klick öffnet ein kleines Fenster (Status, Kürzel, letzter Text, Modell), Rechtsklick ein Menü.
-- **Design (seit 2026-12-10 abends):** Apple-Stil – dunkles Milchglas wie Dynamic Island/Siri, ein schillernder Akzent
-  (wie Apple Intelligence), Einstellungen mit Seitenleiste wie die Systemeinstellungen. Vorbilder: Spokenly (Pille unten), Blitztext (Menüleisten-Karten).
-- **Einfügen:** Steht der Cursor in einem Textfeld, wird eingefügt (alte Zwischenablage wird danach wiederhergestellt).
-  Sonst bleibt der Text in der Zwischenablage (⌘V).
+*English summary below.*
 
-## Rückfragen von Claude (MCP)
-Riffex bringt einen MCP-Server mit (`ask_user_dictation`, gleiche Schnittstelle wie bei Spokenly: `questions: [String]`).
-Eingetragen in Claude Code (User-Scope):
+## Funktionen
+- **Halten zum Sprechen** (Mac: rechte ⌘ · Windows: rechte Strg) – loslassen fügt ein.
+- **Starten/Stoppen per Kürzel** (Mac: ⌃⌥D · Windows: Strg+Alt+D, frei belegbar). Während so einer Aufnahme fügt auch **Return/Enter** ein. **Esc** bricht ab.
+- **Live-Erkennung**: Text ist direkt nach dem Sprechen da (ElevenLabs Scribe Live, OpenAI Realtime, Gemini Live) – mit automatischem Rückfall auf Datei-Upload.
+- **Nachbearbeitung** (optional): ein Textmodell setzt Satzzeichen, entfernt Füllwörter und setzt Selbstkorrekturen um.
+- **Rückfragen für Claude Code** (MCP-Werkzeug `ask_user_dictation`): Claude fragt, du antwortest per Sprache.
+
+## Installieren
+
+### macOS (ab macOS 14, Apple Silicon + Intel)
+**Fertiges Paket:** `Riffex-<Version>-macOS.dmg` öffnen, Riffex auf „Programme“ ziehen.
+Riffex ist (noch) nicht bei Apple notarisiert – beim ersten Öffnen einmalig erlauben:
+Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“.
+
+**Aus dem Quellcode** (braucht nur die Xcode Command Line Tools, kein Apple-Konto):
+```bash
+./scripts/install-mac.sh          # bauen + installieren
+./scripts/install-mac.sh --mcp    # zusätzlich in Claude Code eintragen
 ```
+
+### Windows (10 ab 1809, 11)
+`Riffex-<Version>-Windows-Setup.exe` ausführen – installiert pro Benutzer, **ohne Administratorrechte**,
+optional mit Autostart und Eintrag in Claude Code. Deinstallation über „Apps“; dabei kannst du auch Keys und Einstellungen löschen.
+Windows SmartScreen warnt bei noch unbekannten Programmen: „Weitere Informationen“ → „Trotzdem ausführen“.
+
+**Aus dem Quellcode:** .NET 8 SDK + [Inno Setup 6](https://jrsoftware.org/isinfo.php), dann `pwsh windows/scripts/build.ps1`.
+
+## Einrichten
+1. Riffex starten – die Einstellungen öffnen sich beim ersten Mal auf „Erkennung“.
+2. Anbieter wählen und API-Key einfügen (Feld, ⌘V/Strg+V oder Knopf „Einfügen“) → Speichern → Testen.
+3. Mac: Mikrofon + Bedienungshilfen erlauben. Windows: Einstellungen → Datenschutz → Mikrofon → „Desktop-Apps Zugriff erlauben“.
+
+| Anbieter | Live | Datei | Nachbearbeitung | Key von |
+|---|---|---|---|---|
+| ElevenLabs | ✓ | ✓ | – | elevenlabs.io → Developers → API Keys |
+| OpenAI | ✓ | ✓ | ✓ | platform.openai.com → API keys |
+| Google Gemini | ✓ | ✓ | ✓ | aistudio.google.com → Get API key |
+| Groq | – | ✓ | ✓ | console.groq.com → API Keys |
+| Eigener Endpunkt | – | ✓ | ✓ | OpenAI-kompatibel, nur https (oder localhost) |
+
+Die Kosten rechnet der Anbieter direkt mit dir ab.
+
+## Claude Code (optional)
+Einstellungen → Claude → Befehl kopieren und im Terminal ausführen, z. B. am Mac:
+```bash
 claude mcp add --scope user riffex -- /Applications/Riffex.app/Contents/MacOS/riffex-mcp
 ```
-Frage erscheint als Karte neben der Kugel, Aufnahme startet sofort. Enter = fertig, Esc = überspringen, oder tippen.
-Werkzeugname in Claude Code: `mcp__riffex__ask_user_dictation`.
+Danach kann Claude mit `mcp__riffex__ask_user_dictation` Fragen stellen; die Frage erscheint als Karte neben der Kugel.
 
-## Erkennung (seit 2026-12-11: Anbieter + Live)
-Einstellungen → Erkennung: **Art** (Live oder Normal) → **Anbieter** → **API-Key** → **Modell** (freies Feld + Vorschläge).
-- **Live (Standard):** Ton wird schon beim Sprechen per WebSocket übertragen, Text ist direkt nach dem Loslassen da.
-  ElevenLabs `scribe_v3_live` (Standard), OpenAI `gpt-live-transcribe`, Gemini `gemini-transcribe-live-1`.
-  Bei Rückfragen von Claude erscheint der erkannte Text live in der Frage-Karte.
-  Klappt die Live-Verbindung nicht, wird die Aufnahme automatisch als Datei geschickt (Datei-Modell des Anbieters).
-- **Normal:** Upload nach dem Sprechen. ElevenLabs `scribe_v3`, OpenAI `gpt-transcribe`/`gpt-4o-mini-transcribe`/`whisper-1`,
-  Gemini (`gemini-3.5-flash-lite` schreibt die Aufnahme ab), Groq `whisper-large-v3-turbo`, eigener OpenAI-kompatibler Endpunkt.
-- Keys je Anbieter im Schlüsselbund (`apikey.<anbieter>`), Erkennung und Nachbearbeitung teilen sich den Key desselben Anbieters.
+## Datenschutz & Sicherheit
+- **Keine Telemetrie, kein eigener Server.** Audio geht nur an den gewählten Anbieter.
+- **API-Keys** nur im macOS-Schlüsselbund bzw. in der Windows-Anmeldeinformationsverwaltung – nie in Dateien oder Logs.
+- **Keine Audiodateien auf der Festplatte**; der Verlauf bleibt nur im Arbeitsspeicher.
+- Eingefügter Text wird als „vorübergehend“ markiert (Zwischenablage-Verlauf/-Manager ignorieren ihn), die alte Zwischenablage wird wiederhergestellt.
+- **MCP-Server** nur auf `127.0.0.1`, mit zufälligem Token (Datei nur für deinen Benutzer lesbar), Host-/Origin-Prüfung gegen Browser-Angriffe, Größenlimits.
+- Endpunkte nur per https/wss; Fehlermeldungen der Anbieter werden gefiltert (manche schicken den Key zurück).
+- Die Tastatur-Überwachung wertet nur Halte-Taste, Esc und (während einer Kürzel-Aufnahme) Return aus und speichert nichts.
 
-## Nachbearbeitung
-Einstellungen → Nachbearbeitung: Textmodell bereinigt das Diktat (Satzzeichen, Füllwörter, Selbstkorrekturen, Namen) –
-wie bei Spokenly. Standard: OpenAI `gpt-6-luna` (Reasoning aus). Auch Gemini (`gemini-3.5-flash-lite`, über den
-OpenAI-kompatiblen Endpunkt), Groq oder eigener Endpunkt. Anweisung frei editierbar, „Eigene Wörter“ werden mitgegeben.
-Schlägt die Nachbearbeitung fehl, wird der unbearbeitete Text eingefügt und kurz ein Hinweis gezeigt.
+Sicherheitslücke gefunden? Siehe [SECURITY.md](SECURITY.md).
 
-## Bauen / Installieren
-```
-./scripts/build.sh install
-```
-Signiert mit dem Apple-Development-Zertifikat → Mikrofon/Bedienungshilfen-Freigabe bleibt über Neubauten erhalten.
+## Projektaufbau
+- `Sources/` – macOS-App (Swift, AppKit + SwiftUI) und `riffex-mcp` (stdio⇄HTTP-Brücke für Claude Code). Details: [docs/MAC-DETAILS.md](docs/MAC-DETAILS.md)
+- `windows/` – Windows-App (C#/.NET 8, WPF): `Riffex.Core` (plattformneutral: Erkennung, Live, Nachbearbeitung, MCP – mit Tests),
+  `Riffex` (Oberfläche, Tastatur, Mikrofon, Einfügen), `riffex-mcp` (Brücke, nativ kompiliert), `installer/` (Inno Setup).
+- `.github/workflows/build.yml` – baut und testet beide Versionen, inkl. Ende-zu-Ende-Selbsttest unter Windows.
 
-## Sicherheit (geprüft 2026-12-10, security-audit Guidance-Modus)
-- API-Keys nur im macOS-Schlüsselbund (`WhenUnlockedThisDeviceOnly`), nie in Dateien/Logs.
-- MCP-HTTP-Server nur auf `127.0.0.1:51190`, Bearer-Token (32 Byte Zufall, Datei `~/Library/Application Support/Riffex/mcp.json`, 0600, Ordner 0700),
-  Vergleich in konstanter Zeit, Host-Header-Prüfung (gegen DNS-Rebinding), Anfragen mit `Origin` (Browser) werden abgewiesen, Body ≤ 1 MB, max. 10 Fragen à 4000 Zeichen.
-- Erkennungs-Endpunkt nur per https/wss (http nur für localhost); Modellnamen werden geprüft (landen in URLs).
-- Live: ephemere URLSession, Puffer begrenzt (2 Min. beim Verbindungsaufbau, Nachrichten ≤ 4 MB), Abbruch-Timeout 15 s.
-  Gemini-Live verlangt den Key als URL-Parameter – die URL wird nie geloggt oder angezeigt, Fehlertexte sind generisch.
-- Fehlermeldungen der Anbieter werden gefiltert (OpenAI schickt z. B. den eingegebenen Key im Fehlertext zurück).
-- Nachbearbeitung: Diktat in `<diktat>`-Tags, Anweisung „nicht beantworten“, Antworten > 2× Länge werden verworfen.
-- Diktat-Verlauf nur im Arbeitsspeicher; keine Audiodateien auf der Platte.
-- Tasten-Überwachung wertet nur die Halte-Taste/Esc aus, protokolliert nichts.
+## Lizenz
+MIT – siehe [LICENSE](LICENSE).
+
+---
+
+## English
+Riffex is a small dictation app for macOS and Windows: hold a key (right ⌘ / right Ctrl), speak, release – the text is typed
+where your cursor is. Bring your own API key (ElevenLabs, OpenAI, Gemini, Groq or any OpenAI-compatible endpoint), live
+streaming recognition, optional AI clean-up, and an MCP tool (`ask_user_dictation`) so Claude Code can ask you questions by voice.
+Keys stay in the OS credential store, no telemetry, no audio on disk. The UI is currently German.

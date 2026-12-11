@@ -28,3 +28,18 @@
 - 2026-12-11: ElevenLabs-Key (…3b62) per `npx @elevenlabs/cli onboard init` (OAuth) erzeugt, Testanfrage ok, in den Schlüsselbund
   (`com.jojuworld.murmel` / `apikey.elevenlabs`, ThisDeviceOnly) verschoben; `.env` gelöscht (lag im Google-Drive-Ordner). `/.env` steht in .gitignore.
   Offen: OpenAI-Key, echter Sprachtest.
+- 2026-12-11 (Weitergabe/Windows): Ziel = an Dritte weitergeben, später GitHub (noch NICHT öffentlich).
+  Entscheidungen (Jonas): Windows als eigene C#/WPF-App, Test über PRIVATES Repo `gmn9t7pf7b-bit/riffex` + GitHub Actions,
+  öffentlicher Name ≠ „Riffex“ (Pokémon-Markenrisiko, Vorschläge offen), Mac erst ohne Notarisierung (DMG + Anleitung).
+  Mac-Fixes: eigenes Menüleisten-Symbol (Ring + 3 Balken, `AppDelegate.menuBarIcon`), Bearbeiten-Menü → ⌘V/⌘C/⌘A im Key-Feld
+  (+ Einfügen-Knopf), Meldungs-Pille wächst am Bildschirmrand zur Mitte (`PillAnchor`, Fenster 700 pt), Frage-Karte bleibt im Bild,
+  Return beendet Umschalt-Aufnahme und fügt ein (Carbon-Hotkey id 2/3, nur während Aufnahme registriert).
+  Bei Jonas: Umschalt-Kürzel = ⌘L (per `defaults write`; blockiert ⌘L in Browsern). Öffentlicher Standard bleibt ⌃⌥D.
+  Weitergabe: `scripts/install-mac.sh` (aus Quellcode, ad-hoc signiert), `scripts/package-mac.sh` → `dist/Riffex-<v>-macOS.dmg`
+  (universal, bewusst ad-hoc signiert, damit keine persönliche Zertifikats-E-Mail drinsteht).
+  Windows: `windows/` – Riffex.Core (net8.0, testbar auf jedem OS), Riffex (WPF), riffex-mcp (Native AOT), Inno-Installer (pro Benutzer,
+  ohne Admin, Deinstallation löscht auf Wunsch Keys/Einstellungen via `Riffex.exe --remove-user-data`), `scripts/build.ps1`, `scripts/smoke-test.ps1`.
+  Keys: Windows-Anmeldeinformationsverwaltung (`Riffex:apikey.<anbieter>`), Daten `%APPDATA%\Riffex` (Override `RIFFEX_DATA_DIR`).
+  Windows-Halte-Taste rechte Strg, Kürzel Strg+Alt+D, Enter fügt bei Kürzel-Aufnahme ein (LL-Hook schluckt Enter nur dann).
+  STAND: Windows-Code geschrieben, aber noch NIE kompiliert/gelaufen – Push ins private Repo scheitert, weil `gh` den Scope `workflow`
+  braucht (`gh auth refresh -h github.com -s workflow`, muss Jonas im Browser bestätigen). Danach CI-Lauf prüfen und Fehler beheben.
