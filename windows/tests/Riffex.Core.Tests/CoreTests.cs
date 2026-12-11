@@ -271,7 +271,7 @@ public class McpServerTests
             Assert.Single(asked);
 
             var tooMany = "[" + string.Join(",", Enumerable.Range(0, 11).Select(i => $"\"q{i}\"")) + "]";
-            var bad = JsonNode.Parse(await (await http.SendAsync(Rpc($$"""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"ask_user_dictation","arguments":{"questions":{{tooMany}}}}}"""))).Content.ReadAsStringAsync())!;
+            var bad = JsonNode.Parse(await (await http.SendAsync(Rpc($$$$"""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"ask_user_dictation","arguments":{"questions":{{{{tooMany}}}}}}}"""))).Content.ReadAsStringAsync())!;
             Assert.True(bad["result"]!["isError"]!.GetValue<bool>());
             Assert.Single(asked);
 
