@@ -96,6 +96,8 @@ struct MenuPopoverView: View {
             HStack {
                 Button("Verlauf") { openSettings(.history) }
                 Button("Einstellungen") { openSettings(.general) }
+                Button("Feedback") { close(); FeedbackWindow.shared.show() }
+                    .help("Fehler, Wunsch oder Sicherheitsproblem melden")
                 Spacer()
                 Button("Beenden") { NSApp.terminate(nil) }
             }

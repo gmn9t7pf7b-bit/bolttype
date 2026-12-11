@@ -206,6 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         add("Anzeige-Position zurücksetzen") { [weak self] in self?.orb.resetPosition() }
         menu.addItem(.separator())
         add("Einstellungen …", key: ",") { [weak self] in self?.openSettings(.general) }
+        add("Feedback senden …") { FeedbackWindow.shared.show() }
         add("\(Brand.name) beenden", key: "q") { NSApp.terminate(nil) }
     }
 
