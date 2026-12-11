@@ -57,6 +57,20 @@ enum DebugSnapshots {
         save(HStack(spacing: 0) { ForEach(0..<cells.count, id: \.self) { cells[$0] } }.padding(20).background(desk),
              "indicator-states.png")
 
+        // Fehler-Pille am rechten/linken Bildschirmrand: wächst zur Mitte, Kugel bleibt (gestrichelt = Bildschirmrand).
+        var edgeCells: [AnyView] = []
+        for anchor in [PillAnchor.growLeft, .growRight] {
+            let cc = DictationController(settings: s)
+            cc.debugSet(phase: .error("Kein API-Key für ElevenLabs hinterlegt – Einstellungen öffnen"), level: 0)
+            let l = OrbLayout(); l.anchor = anchor
+            edgeCells.append(AnyView(IndicatorView(controller: cc, settings: s, layout: l)
+                .frame(width: OrbLayout.windowWidth, height: 100)
+                .overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(.white.opacity(0.5))
+                    .frame(width: 2, height: 100).offset(x: anchor == .growLeft ? s.orbSize / 2 + 20 : -s.orbSize / 2 - 20))))
+        }
+        save(VStack(spacing: 10) { ForEach(0..<edgeCells.count, id: \.self) { edgeCells[$0] } }.padding(20).background(desk),
+             "indicator-edges.png")
+
         let c = DictationController(settings: s)
         var sess = DictationController.QuestionSession(id: UUID(), questions: [
             "Soll die Anzeige standardmäßig unten rechts sitzen oder lieber oben in der Mitte?", "Zweite Frage"])

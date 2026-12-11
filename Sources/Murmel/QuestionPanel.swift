@@ -197,6 +197,7 @@ final class QuestionPanelController {
         if wasVisible {
             frame.origin.y += frame.height - size.height
             frame.size = size
+            frame = keepOnScreen(frame)
         } else {
             frame = NSRect(origin: position(for: size), size: size)
         }
@@ -205,6 +206,16 @@ final class QuestionPanelController {
             panel.orderFrontRegardless()
             panel.makeKey()
         }
+    }
+
+    /// The card grows with live text – never let it slide off the screen it is on.
+    private func keepOnScreen(_ f: NSRect) -> NSRect {
+        let screen = NSScreen.screens.first(where: { $0.frame.intersects(f) }) ?? NSScreen.main ?? NSScreen.screens[0]
+        let v = screen.visibleFrame
+        var r = f
+        r.origin.x = min(max(r.origin.x, v.minX + 12), v.maxX - r.width - 12)
+        r.origin.y = min(max(r.origin.y, v.minY + 12), v.maxY - r.height - 12)
+        return r
     }
 
     private func position(for size: NSSize) -> NSPoint {

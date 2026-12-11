@@ -4,10 +4,21 @@ import SwiftUI
 
 // MARK: - Indicator view
 
+/// Which way the message pill grows: near a screen edge it grows towards the middle of the screen,
+/// so error texts never run off the display (the orb itself stays where it is).
+enum PillAnchor { case center, growLeft, growRight }
+
+final class OrbLayout: ObservableObject {
+    @Published var anchor: PillAnchor = .center
+    /// Window width – wide enough that a 330 pt pill fits on one side of the orb.
+    static let windowWidth: CGFloat = 700
+}
+
 /// Small dark-glass indicator. Round while idle/listening; grows into a pill for short messages.
 struct IndicatorView: View {
     @ObservedObject var controller: DictationController
     @ObservedObject var settings: AppSettings
+    @ObservedObject var layout: OrbLayout = OrbLayout()
 
     var body: some View {
         let d = CGFloat(settings.orbSize)
@@ -29,7 +40,7 @@ struct IndicatorView: View {
                 .transition(.opacity)
             }
 
-            content(phase, d: d)
+            anchored(content(phase, d: d)
                 .padding(.horizontal, isPill(phase) ? d * 0.34 : 0)
                 .frame(minWidth: d, minHeight: d, maxHeight: d)
                 .background(Glass().clipShape(Capsule(style: .continuous)))
@@ -47,11 +58,31 @@ struct IndicatorView: View {
                         }
                     }
                 }
-                .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+                .shadow(color: .black.opacity(0.35), radius: 10, y: 4), d: d)
         }
         .opacity(phase == .idle ? settings.idleOpacity : 1)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: phase)
+    }
+
+    /// Pins the pill's edge to the orb's edge when growing to one side (Kugel bleibt an ihrem Platz).
+    @ViewBuilder
+    private func anchored<V: View>(_ v: V, d: CGFloat) -> some View {
+        switch layout.anchor {
+        case .center:
+            v
+        case .growLeft:
+            GeometryReader { g in
+                HStack(spacing: 0) { Spacer(minLength: 0); v }
+                    .frame(width: g.size.width / 2 + d / 2, height: g.size.height)
+            }
+        case .growRight:
+            GeometryReader { g in
+                HStack(spacing: 0) { v; Spacer(minLength: 0) }
+                    .frame(width: g.size.width / 2 + d / 2, height: g.size.height)
+                    .offset(x: g.size.width / 2 - d / 2)
+            }
+        }
     }
 
     private func isPill(_ p: DictationController.Phase) -> Bool {
@@ -126,6 +157,7 @@ final class OrbPanel: NSPanel {
 final class OrbContainerView: NSView {
     var orbRadius: CGFloat = 22
     var hitWidth: CGFloat = 44
+    var anchor: PillAnchor = .center
     var onClick: (() -> Void)?
     var onMoved: (() -> Void)?
     var onScroll: ((CGFloat) -> Void)?
@@ -137,8 +169,13 @@ final class OrbContainerView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         let p = convert(point, from: superview)
-        let r = NSRect(x: bounds.midX - hitWidth / 2 - 4, y: bounds.midY - orbRadius - 4,
-                       width: hitWidth + 8, height: orbRadius * 2 + 8)
+        let left: CGFloat
+        switch anchor {
+        case .center: left = bounds.midX - hitWidth / 2
+        case .growLeft: left = bounds.midX + orbRadius - hitWidth
+        case .growRight: left = bounds.midX - orbRadius
+        }
+        let r = NSRect(x: left - 4, y: bounds.midY - orbRadius - 4, width: hitWidth + 8, height: orbRadius * 2 + 8)
         return r.contains(p) ? self : nil
     }
 
@@ -185,6 +222,7 @@ final class OrbController {
     private let container = OrbContainerView(frame: .zero)
     private let controller: DictationController
     private let settings: AppSettings
+    private let orbLayout = OrbLayout()
     private var bag = Set<AnyCancellable>()
     private var actions: [MenuAction] = []
 
@@ -194,7 +232,7 @@ final class OrbController {
         self.controller = controller
         self.settings = settings
         panel = OrbPanel(side: 360)
-        let host = NSHostingView(rootView: IndicatorView(controller: controller, settings: settings))
+        let host = NSHostingView(rootView: IndicatorView(controller: controller, settings: settings, layout: orbLayout))
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
         container.addSubview(host)
@@ -225,11 +263,24 @@ final class OrbController {
 
     func layout(center: CGPoint?) {
         let d = CGFloat(settings.orbSize)
-        let w: CGFloat = 380, h = d * 2.4
+        let w = OrbLayout.windowWidth, h = d * 2.4
         let c = clamp(center ?? defaultCenter())
         panel.setFrame(NSRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h), display: true)
         container.orbRadius = d / 2
+        updateAnchor()
         updateHit(controller.phase)
+    }
+
+    /// Room to the screen edges decides which way messages grow (widest pill ≈ 330 pt).
+    private func updateAnchor() {
+        let c = center
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(c) }) ?? NSScreen.main ?? NSScreen.screens[0]
+        let v = screen.visibleFrame
+        let half: CGFloat = 175
+        let a: PillAnchor
+        if v.maxX - c.x < half { a = .growLeft } else if c.x - v.minX < half { a = .growRight } else { a = .center }
+        if orbLayout.anchor != a { orbLayout.anchor = a }
+        container.anchor = a
     }
 
     private func updateHit(_ p: DictationController.Phase) {
@@ -253,6 +304,7 @@ final class OrbController {
 
     private func savePosition() {
         settings.orbCenter = center
+        updateAnchor()
     }
 
     func resetPosition() {
