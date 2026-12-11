@@ -13,6 +13,9 @@ final class HotkeyManager {
     var onToggle: (() -> Void)?
     var onEscape: (() -> Void)?
     var onReturn: (() -> Void)?
+    /// A mode's own shortcut (mode id).
+    var onModeToggle: ((String) -> Void)?
+    private var modeRefs: [EventHotKeyRef] = []
 
     var holdKey: HoldKey = .rightCommand {
         didSet { holdIsDown = false }
@@ -102,7 +105,29 @@ final class HotkeyManager {
         }
     }
 
+    /// Every mode with a shortcut gets its own Carbon hot key (ids from 100).
+    func registerModes(_ modes: [DictationMode]) {
+        for r in modeRefs { UnregisterEventHotKey(r) }
+        modeRefs.removeAll()
+        for k in Array(murmelHotkeyActions.keys) where k >= 100 { murmelHotkeyActions[k] = nil }
+        installHandler()
+        for (i, m) in modes.enumerated() {
+            guard let hk = m.hotkey else { continue }
+            let n = UInt32(100 + i)
+            let modeID = m.id
+            murmelHotkeyActions[n] = { [weak self] in MainActor.assumeIsolated { self?.onModeToggle?(modeID) } }
+            var ref: EventHotKeyRef?
+            let id = EventHotKeyID(signature: OSType(0x4D52_4D4C), id: n)
+            if RegisterEventHotKey(hk.keyCode, hk.carbonModifiers, id, GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
+                modeRefs.append(ref)
+            }
+        }
+    }
+
+    /// While a shortcut is being recorded in the settings, no shortcut may fire.
     func suspendToggle() {
         if let r = hotKeyRef { UnregisterEventHotKey(r); hotKeyRef = nil }
+        for r in modeRefs { UnregisterEventHotKey(r) }
+        modeRefs.removeAll()
     }
 }

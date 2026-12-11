@@ -76,7 +76,7 @@ struct IndicatorView: View {
 
     private func isPill(_ p: DictationController.Phase) -> Bool {
         switch p {
-        case .clipboard, .error: return true
+        case .clipboard, .error, .notice: return true
         default: return false
         }
     }
@@ -109,6 +109,15 @@ struct IndicatorView: View {
             }
             .font(.system(size: 12.5, weight: .semibold))
             .fixedSize()
+            .transition(.opacity)
+        case let .notice(msg):
+            HStack(spacing: 7) {
+                Image(systemName: "info.circle.fill").foregroundStyle(.white.opacity(0.9))
+                Text(msg).foregroundStyle(.white).lineLimit(1).truncationMode(.tail)
+            }
+            .font(.system(size: 12.5, weight: .medium))
+            .frame(maxWidth: 300)
+            .fixedSize(horizontal: true, vertical: false)
             .transition(.opacity)
         case let .error(msg):
             HStack(spacing: 7) {
@@ -276,7 +285,7 @@ final class OrbController {
         let d = CGFloat(settings.orbSize)
         switch p {
         case .clipboard: container.hitWidth = 150
-        case .error: container.hitWidth = 330
+        case .error, .notice: container.hitWidth = 330
         default: container.hitWidth = d
         }
     }

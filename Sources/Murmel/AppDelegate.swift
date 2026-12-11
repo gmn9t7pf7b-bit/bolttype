@@ -91,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkeys.onHoldUp = { [weak self] in self?.controller.holdUp() }
         hotkeys.onHoldInterrupted = { [weak self] in self?.controller.holdInterrupted() }
         hotkeys.onToggle = { [weak self] in self?.controller.toggle() }
+        hotkeys.onModeToggle = { [weak self] id in self?.controller.toggle(modeID: id) }
         hotkeys.onEscape = { [weak self] in self?.controller.escape() }
         hotkeys.onReturn = { [weak self] in self?.controller.returnPressed() }
         controller.$returnFinishes.removeDuplicates().sink { [weak self] on in
@@ -99,6 +100,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkeys.holdKey = settings.holdKey
         hotkeys.installMonitors()
         hotkeys.registerToggle(settings.toggleHotkey)
+        hotkeys.registerModes(settings.modes)
+        settings.$modes.dropFirst().map { $0.map(\.hotkey) }.removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.hotkeys.registerModes(self?.settings.modes ?? []) } }
+        }.store(in: &bag)
         settings.$holdKey.dropFirst().sink { [weak self] k in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.hotkeys.holdKey = k } }
         }.store(in: &bag)
@@ -212,7 +217,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             let view = SettingsView(settings: settings, controller: controller, status: status, nav: nav) { [weak self] suspend in
                 guard let self else { return }
-                if suspend { self.hotkeys.suspendToggle() } else { self.hotkeys.registerToggle(self.settings.toggleHotkey) }
+                if suspend {
+                    self.hotkeys.suspendToggle()
+                } else {
+                    self.hotkeys.registerToggle(self.settings.toggleHotkey)
+                    self.hotkeys.registerModes(self.settings.modes)
+                }
             }
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = Brand.name

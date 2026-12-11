@@ -42,7 +42,7 @@ enum Provider: String, CaseIterable, Identifiable {
     var textModels: [String]? {
         switch self {
         case .elevenlabs: return nil
-        case .openai: return ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"]
+        case .openai: return ["gpt-5.4-nano", "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"]
         case .gemini: return ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.6-flash"]
         case .groq: return ["llama-3.3-70b-versatile"]
         case .custom: return []
@@ -86,17 +86,6 @@ enum Provider: String, CaseIterable, Identifiable {
         case "whisper-large-v3-turbo": return "ca. 0,07 Cent pro Minute (mind. 10 s je Aufnahme)"
         case "whisper-large-v3": return "ca. 0,2 Cent pro Minute"
         default: return nil
-        }
-    }
-}
-
-enum STTMode: String, CaseIterable, Identifiable {
-    case live, batch
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .live: return "Live (Echtzeit)"
-        case .batch: return "Normal (nach dem Sprechen)"
         }
     }
 }
@@ -175,24 +164,45 @@ enum OrbVisibility: String, CaseIterable, Identifiable {
     }
 }
 
+enum HistoryRetention: Int, CaseIterable, Identifiable {
+    case day1 = 86_400, hours48 = 172_800, days7 = 604_800, days30 = 2_592_000, days90 = 7_776_000, forever = 0
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .day1: return "1 Tag"
+        case .hours48: return "48 Stunden"
+        case .days7: return "7 Tage"
+        case .days30: return "30 Tage"
+        case .days90: return "90 Tage"
+        case .forever: return "Immer"
+        }
+    }
+    var seconds: TimeInterval? { rawValue == 0 ? nil : TimeInterval(rawValue) }
+}
+
+enum VoiceSource: String, CaseIterable, Identifiable {
+    case system, elevenlabs
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: return "Systemstimme (auf dem Gerät, kostenlos)"
+        case .elevenlabs: return "ElevenLabs (natürlicher, eigener Key)"
+        }
+    }
+}
+
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
     private let d = UserDefaults.standard
 
-    @Published var sttMode: STTMode {
-        didSet {
-            d.set(sttMode.rawValue, forKey: "sttMode")
-            if sttMode == .live && !provider.supportsLive { provider = .elevenlabs }
-            normalizeModel()
-        }
-    }
     @Published var provider: Provider {
         didSet { d.set(provider.rawValue, forKey: "sttProvider"); normalizeModel() }
     }
     @Published var model: String { didSet { d.set(model, forKey: "sttModel") } }
 
-    // Nachbearbeitung (KI-Textmodell)
-    @Published var postEnabled: Bool { didSet { d.set(postEnabled, forKey: "postEnabled") } }
+    // Modi (Nachbearbeitung per Textmodell)
+    @Published var modes: [DictationMode] { didSet { save(modes, "modes") } }
+    @Published var defaultModeID: String { didSet { d.set(defaultModeID, forKey: "defaultModeID") } }
     @Published var postProvider: Provider {
         didSet {
             d.set(postProvider.rawValue, forKey: "postProvider")
@@ -200,10 +210,16 @@ final class AppSettings: ObservableObject {
         }
     }
     @Published var postModel: String { didSet { d.set(postModel, forKey: "postModel") } }
-    @Published var postPrompt: String { didSet { d.set(postPrompt, forKey: "postPrompt") } }
     @Published var customBaseURL: String { didSet { d.set(customBaseURL, forKey: "customBaseURL") } }
     @Published var language: String { didSet { d.set(language, forKey: "language") } }
+
+    // Wörterbuch
     @Published var vocabulary: String { didSet { d.set(vocabulary, forKey: "vocabulary") } }
+    @Published var replacements: [Replacement] { didSet { save(replacements, "replacements") } }
+    @Published var timesAsDigits: Bool { didSet { d.set(timesAsDigits, forKey: "timesAsDigits") } }
+    @Published var spelling: Spelling { didSet { d.set(spelling.rawValue, forKey: "spelling") } }
+
+    // Tasten
     @Published var holdKey: HoldKey { didSet { d.set(holdKey.rawValue, forKey: "holdKey") } }
     @Published var toggleHotkey: Hotkey? {
         didSet {
@@ -215,21 +231,56 @@ final class AppSettings: ObservableObject {
             }
         }
     }
+
+    // Anzeige, Allgemein
     @Published var orbSize: Double { didSet { d.set(orbSize, forKey: "orbSize2") } }
     @Published var idleOpacity: Double { didSet { d.set(idleOpacity, forKey: "idleOpacity") } }
     @Published var orbVisibility: OrbVisibility { didSet { d.set(orbVisibility.rawValue, forKey: "orbVisibility") } }
     @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
     @Published var restoreClipboard: Bool { didSet { d.set(restoreClipboard, forKey: "restoreClipboard") } }
+    @Published var muteWhileRecording: Bool { didSet { d.set(muteWhileRecording, forKey: "muteWhileRecording") } }
     @Published var mcpPort: Int { didSet { d.set(mcpPort, forKey: "mcpPort") } }
 
+    // Verlauf
+    @Published var retention: HistoryRetention { didSet { d.set(retention.rawValue, forKey: "historyRetention") } }
+    @Published var keepAudio: Bool { didSet { d.set(keepAudio, forKey: "historyKeepAudio") } }
+
+    // Rückfragen vorlesen
+    @Published var speakQuestions: Bool { didSet { d.set(speakQuestions, forKey: "speakQuestions") } }
+    @Published var voiceSource: VoiceSource { didSet { d.set(voiceSource.rawValue, forKey: "voiceSource") } }
+    @Published var elevenVoiceID: String { didSet { d.set(elevenVoiceID, forKey: "elevenVoiceID") } }
+
+    // Updates
+    @Published var checkUpdates: Bool { didSet { d.set(checkUpdates, forKey: "checkUpdates") } }
+
+    // Meetings
+    @Published var meetingSummary: Bool { didSet { d.set(meetingSummary, forKey: "meetingSummary") } }
+
     var baseURL: String { provider.openAIBase(custom: customBaseURL) }
-    var sttModels: [String] { sttMode == .live ? provider.liveModels : provider.batchModels }
-    /// Live only where the chosen provider can stream.
-    var useLive: Bool { sttMode == .live && provider.supportsLive }
+    /// Live = the chosen model is one of the provider's streaming models. No separate switch needed.
+    var useLive: Bool { provider.liveModels.contains(model) }
+
+    var defaultMode: DictationMode { modes.first { $0.id == defaultModeID } ?? modes.first ?? DictationMode.defaults[0] }
+    func mode(_ id: String?) -> DictationMode { id.flatMap { i in modes.first { $0.id == i } } ?? defaultMode }
+    /// For the overview: whether the default mode uses a text model.
+    var postEnabled: Bool { defaultMode.usesModel }
+
+    var textRules: TextRules.Config {
+        TextRules.Config(replacements: replacements, timesAsDigits: timesAsDigits, spelling: spelling)
+    }
 
     private func normalizeModel() {
-        let list = sttModels
-        if !list.isEmpty && !list.contains(model) { model = list[0] }
+        let all = provider.liveModels + provider.batchModels
+        if !all.isEmpty && !all.contains(model) && provider != .custom { model = all[0] }
+    }
+
+    private func save<T: Encodable>(_ v: T, _ key: String) {
+        if let data = try? JSONEncoder().encode(v) { d.set(data, forKey: key) }
+    }
+
+    private static func load<T: Decodable>(_ d: UserDefaults, _ key: String) -> T? {
+        guard let data = d.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
     }
 
     var orbCenter: CGPoint? {
@@ -243,16 +294,34 @@ final class AppSettings: ObservableObject {
     }
 
     private init() {
-        sttMode = STTMode(rawValue: d.string(forKey: "sttMode") ?? "") ?? .live
         provider = Provider(rawValue: d.string(forKey: "sttProvider") ?? "") ?? .elevenlabs
         model = d.string(forKey: "sttModel") ?? "scribe_v3_live"
-        postEnabled = d.object(forKey: "postEnabled") as? Bool ?? true
+
+        // Modi – migrates the old single „Nachbearbeitung“ (postEnabled + postPrompt) on first start.
+        if let saved: [DictationMode] = Self.load(d, "modes"), !saved.isEmpty {
+            modes = saved
+            defaultModeID = d.string(forKey: "defaultModeID") ?? saved[0].id
+        } else {
+            var list = DictationMode.defaults
+            if let old = d.string(forKey: "postPrompt"), !old.isEmpty, old != PostProcessor.defaultPrompt,
+               let i = list.firstIndex(where: { $0.id == "clean" }) {
+                list[i].prompt = old
+            }
+            modes = list
+            defaultModeID = (d.object(forKey: "postEnabled") as? Bool ?? true) ? "clean" : "exact"
+        }
         postProvider = Provider(rawValue: d.string(forKey: "postProvider") ?? "") ?? .openai
-        postModel = d.string(forKey: "postModel") ?? "gpt-6-luna"
-        postPrompt = d.string(forKey: "postPrompt") ?? PostProcessor.defaultPrompt
+        postModel = d.string(forKey: "postModel") ?? "gpt-5.4-nano"
         customBaseURL = d.string(forKey: "customBaseURL") ?? ""
         language = d.string(forKey: "language") ?? "de"
+
         vocabulary = d.string(forKey: "vocabulary") ?? ""
+        replacements = Self.load(d, "replacements") ?? []
+        timesAsDigits = d.object(forKey: "timesAsDigits") as? Bool ?? true
+        let region = Locale.current.region?.identifier
+        spelling = Spelling(rawValue: d.string(forKey: "spelling") ?? "")
+            ?? ((region == "CH" || region == "LI") ? .swiss : .standard)
+
         holdKey = HoldKey(rawValue: d.string(forKey: "holdKey") ?? "") ?? .rightCommand
         if d.bool(forKey: "toggleHotkeyDisabled") {
             toggleHotkey = nil
@@ -266,6 +335,15 @@ final class AppSettings: ObservableObject {
         orbVisibility = OrbVisibility(rawValue: d.string(forKey: "orbVisibility") ?? "") ?? .always
         sounds = d.object(forKey: "sounds") as? Bool ?? true
         restoreClipboard = d.object(forKey: "restoreClipboard") as? Bool ?? true
+        muteWhileRecording = d.object(forKey: "muteWhileRecording") as? Bool ?? false
         mcpPort = d.object(forKey: "mcpPort") as? Int ?? 51190
+
+        retention = HistoryRetention(rawValue: d.object(forKey: "historyRetention") as? Int ?? 86_400) ?? .day1
+        keepAudio = d.object(forKey: "historyKeepAudio") as? Bool ?? false
+        speakQuestions = d.object(forKey: "speakQuestions") as? Bool ?? false
+        voiceSource = VoiceSource(rawValue: d.string(forKey: "voiceSource") ?? "") ?? .system
+        elevenVoiceID = d.string(forKey: "elevenVoiceID") ?? ""
+        checkUpdates = d.object(forKey: "checkUpdates") as? Bool ?? true
+        meetingSummary = d.object(forKey: "meetingSummary") as? Bool ?? true
     }
 }

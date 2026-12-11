@@ -18,17 +18,19 @@ final class AppStatus: ObservableObject {
 }
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, recognition, post, shortcuts, appearance, claude, history
+    case general, recognition, modes, dictionary, shortcuts, appearance, meetings, assistants, history
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: return "Allgemein"
         case .recognition: return "Erkennung"
-        case .post: return "Nachbearbeitung"
+        case .modes: return "Modi"
+        case .dictionary: return "Wörterbuch"
+        case .meetings: return "Meetings"
         case .shortcuts: return "Tastenkürzel"
         case .appearance: return "Anzeige"
-        case .claude: return "Claude"
+        case .assistants: return "KI-Assistenten"
         case .history: return "Verlauf"
         }
     }
@@ -37,10 +39,12 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gearshape.fill"
         case .recognition: return "waveform"
-        case .post: return "wand.and.stars"
+        case .modes: return "wand.and.stars"
+        case .dictionary: return "character.book.closed.fill"
+        case .meetings: return "person.2.fill"
         case .shortcuts: return "command"
         case .appearance: return "circle.circle.fill"
-        case .claude: return "sparkles"
+        case .assistants: return "sparkles"
         case .history: return "clock.fill"
         }
     }
@@ -49,10 +53,12 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return Color(white: 0.55)
         case .recognition: return .blue
-        case .post: return .pink
+        case .modes: return .pink
+        case .dictionary: return .brown
+        case .meetings: return .teal
         case .shortcuts: return .indigo
         case .appearance: return .purple
-        case .claude: return .orange
+        case .assistants: return .orange
         case .history: return .green
         }
     }
@@ -85,11 +91,13 @@ struct SettingsView: View {
                 switch nav.pane ?? .general {
                 case .general: GeneralPane(settings: settings, controller: controller, status: status)
                 case .recognition: RecognitionTab(settings: settings)
-                case .post: PostTab(settings: settings)
+                case .modes: ModesTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
+                case .dictionary: DictionaryTab(settings: settings)
+                case .meetings: MeetingsTab(settings: settings)
                 case .shortcuts: KeysTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
                 case .appearance: OrbTab(settings: settings)
-                case .claude: ClaudeTab(controller: controller, status: status)
-                case .history: HistoryTab(controller: controller)
+                case .assistants: AssistantsTab(settings: settings, controller: controller, status: status)
+                case .history: HistoryTab(settings: settings, controller: controller)
                 }
             }
             .navigationTitle((nav.pane ?? .general).title)
@@ -164,6 +172,7 @@ struct GeneralPane: View {
                     }))
                 Toggle("Zwischenablage nach dem Einfügen wiederherstellen", isOn: $settings.restoreClipboard)
                 Toggle("Leise Töne bei Start und Stopp", isOn: $settings.sounds)
+                Toggle("Musik und Ton stummschalten, während du sprichst", isOn: $settings.muteWhileRecording)
             } footer: {
                 Text("Steht der Cursor in keinem Textfeld, landet der Text in der Zwischenablage (⌘V).")
                     .foregroundStyle(.secondary)
@@ -207,24 +216,24 @@ struct GeneralPane: View {
 struct RecognitionTab: View {
     @ObservedObject var settings: AppSettings
 
-    private var providers: [Provider] {
-        settings.sttMode == .live ? Provider.allCases.filter(\.supportsLive) : Provider.allCases
-    }
-
     var body: some View {
         Form {
             Section {
-                Picker("Art", selection: $settings.sttMode) {
-                    ForEach(STTMode.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
                 Picker("Anbieter", selection: $settings.provider) {
-                    ForEach(providers) { Text($0.title).tag($0) }
+                    ForEach(Provider.allCases) { Text($0.title).tag($0) }
                 }
                 if settings.provider == .custom {
                     TextField("Basis-URL", text: $settings.customBaseURL, prompt: Text("https://…/v1"))
                 }
-                ModelField(model: $settings.model, suggestions: settings.sttModels)
+                SpeechModelPicker(settings: settings)
+                LabeledContent("Art") {
+                    HStack(spacing: 6) {
+                        Image(systemName: settings.useLive ? "bolt.fill" : "arrow.up.circle")
+                            .foregroundStyle(settings.useLive ? Color.orange : Color.secondary)
+                        Text(settings.useLive ? "Live – Text ist direkt nach dem Sprechen da" : "Nach dem Sprechen hochladen")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 if let price = Provider.priceHint(model: settings.model) {
                     LabeledContent("Kosten", value: price)
                 }
@@ -234,64 +243,222 @@ struct RecognitionTab: View {
                     Text("Automatisch erkennen").tag("")
                 }
             } header: { Text("Spracherkennung") } footer: {
-                Text(settings.sttMode == .live
-                     ? "Live: Der Ton wird schon beim Sprechen übertragen, der Text ist direkt nach dem Loslassen da. Klappt die Live-Verbindung nicht, wird die Aufnahme automatisch als Datei geschickt."
-                     : "Normal: Die Aufnahme wird nach dem Sprechen hochgeladen. Leise Aufnahmen werden gar nicht erst hochgeladen – das spart Kosten.")
+                Text(settings.useLive
+                     ? "Live-Modelle übertragen schon beim Sprechen. Klappt die Verbindung nicht, geht die Aufnahme automatisch als Datei raus."
+                     : "Die Aufnahme wird nach dem Sprechen hochgeladen. Leise Aufnahmen werden gar nicht erst geschickt – das spart Kosten.")
                     .foregroundStyle(.secondary)
             }
 
             APIKeySection(provider: settings.provider, baseURL: settings.baseURL)
-
-            Section {
-                TextField("Fachbegriffe, Namen …", text: $settings.vocabulary, axis: .vertical)
-                    .lineLimit(2...4)
-            } header: { Text("Eigene Wörter (optional)") } footer: {
-                Text("Mit Komma trennen, z. B. „Claude, Cloudflare, jojuworld, Noa“. Hilft bei Erkennung und Nachbearbeitung.").foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
     }
 }
 
-// MARK: - Nachbearbeitung
+/// One menu for the model: live models, file models and „Eigenes Modell …“ (free text).
+struct SpeechModelPicker: View {
+    @ObservedObject var settings: AppSettings
+    @State private var custom = false
 
-struct PostTab: View {
+    private var known: [String] { settings.provider.liveModels + settings.provider.batchModels }
+    private var isCustom: Bool { custom || !known.contains(settings.model) }
+
+    var body: some View {
+        LabeledContent("Modell") {
+            Menu {
+                if !settings.provider.liveModels.isEmpty {
+                    Section("Live – Text sofort da") {
+                        ForEach(settings.provider.liveModels, id: \.self) { item($0) }
+                    }
+                }
+                if !settings.provider.batchModels.isEmpty {
+                    Section("Nach dem Sprechen") {
+                        ForEach(settings.provider.batchModels, id: \.self) { item($0) }
+                    }
+                }
+                Divider()
+                Button("Eigenes Modell …") { custom = true }
+            } label: {
+                Text(isCustom ? "Eigenes Modell" : settings.model)
+            }
+            .fixedSize()
+        }
+        if isCustom {
+            TextField("Modell-ID", text: $settings.model, prompt: Text("z. B. whisper-large-v3"))
+        }
+    }
+
+    private func item(_ m: String) -> some View {
+        Button {
+            custom = false
+            settings.model = m
+        } label: {
+            if m == settings.model && !custom { Label(m, systemImage: "checkmark") } else { Text(m) }
+        }
+    }
+}
+
+// MARK: - Modi
+
+struct ModesTab: View {
+    @ObservedObject var settings: AppSettings
+    var onSuspendHotkey: (Bool) -> Void
+    @State private var selected: String?
+
+    private var current: DictationMode? { settings.modes.first { $0.id == (selected ?? settings.defaultModeID) } }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(settings.modes) { m in
+                    Button { selected = m.id } label: { row(m) }
+                        .buttonStyle(.plain)
+                }
+                Button {
+                    let m = DictationMode(id: UUID().uuidString, name: "Neuer Modus", symbol: "sparkles",
+                                          prompt: "Formuliere das Diktat als …\nGib ausschließlich den Text zurück.", hotkey: nil)
+                    settings.modes.append(m)
+                    selected = m.id
+                } label: { Label("Neuer Modus", systemImage: "plus") }
+            } header: { Text("Modi") } footer: {
+                Text("Jeder Modus kann ein eigenes Kürzel haben: drücken, sprechen, nochmal drücken. Halte-Taste und Hauptkürzel nutzen den Standard-Modus.")
+                    .foregroundStyle(.secondary)
+            }
+
+            if let m = current { ModeEditor(settings: settings, modeID: m.id, onSuspendHotkey: onSuspendHotkey) { selected = nil } }
+
+            Section("Textmodell für die Modi") {
+                Picker("Anbieter", selection: $settings.postProvider) {
+                    ForEach(Provider.allCases.filter(\.supportsText)) { Text($0.title).tag($0) }
+                }
+                if settings.postProvider == .custom {
+                    TextField("Basis-URL", text: $settings.customBaseURL, prompt: Text("https://…/v1"))
+                }
+                ModelField(model: $settings.postModel, suggestions: settings.postProvider.textModels ?? [])
+            }
+            APIKeySection(provider: settings.postProvider,
+                          baseURL: settings.postProvider.openAIBase(custom: settings.customBaseURL))
+        }
+        .formStyle(.grouped)
+    }
+
+    private func row(_ m: DictationMode) -> some View {
+        let isSel = m.id == (selected ?? settings.defaultModeID)
+        return HStack(spacing: 10) {
+            SettingsIcon(symbol: m.symbol, color: isSel ? .pink : Color(white: 0.55), size: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(m.name).fontWeight(isSel ? .semibold : .regular)
+                Text(m.usesModel ? "mit Textmodell" : "wortgenau, ohne Textmodell").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if m.id == settings.defaultModeID {
+                Text("Standard").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+            }
+            if let hk = m.hotkey { KeyCap(hk.display) }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+struct ModeEditor: View {
+    @ObservedObject var settings: AppSettings
+    let modeID: String
+    var onSuspendHotkey: (Bool) -> Void
+    var onDelete: () -> Void
+
+    private func binding<T>(_ kp: WritableKeyPath<DictationMode, T>, _ fallback: T) -> Binding<T> {
+        Binding(
+            get: { settings.modes.first { $0.id == modeID }?[keyPath: kp] ?? fallback },
+            set: { v in
+                if let i = settings.modes.firstIndex(where: { $0.id == modeID }) { settings.modes[i][keyPath: kp] = v }
+            })
+    }
+
+    var body: some View {
+        Section {
+            TextField("Name", text: binding(\.name, ""))
+            Picker("Symbol", selection: binding(\.symbol, "sparkles")) {
+                ForEach(DictationMode.symbols, id: \.self) { Label($0, systemImage: $0).labelStyle(.iconOnly).tag($0) }
+            }
+            LabeledContent("Eigenes Kürzel") {
+                HotkeyRecorder(hotkey: binding(\.hotkey, nil), onSuspend: onSuspendHotkey)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Anweisung an das Textmodell").font(.callout)
+                TextEditor(text: binding(\.prompt, ""))
+                    .font(.system(size: 12.5))
+                    .frame(minHeight: 150)
+                Text("Leer lassen = wortgenau, ohne Textmodell. Wörterbuch, Uhrzeiten und Schreibweise gelten in jedem Modus.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                if settings.defaultModeID != modeID {
+                    Button("Als Standard verwenden") { settings.defaultModeID = modeID }
+                }
+                if let d = DictationMode.defaults.first(where: { $0.id == modeID }),
+                   settings.modes.first(where: { $0.id == modeID })?.prompt != d.prompt {
+                    Button("Anweisung zurücksetzen") { binding(\.prompt, "").wrappedValue = d.prompt }
+                }
+                Spacer()
+                Button("Löschen", role: .destructive) {
+                    settings.modes.removeAll { $0.id == modeID }
+                    if settings.modes.isEmpty { settings.modes = DictationMode.defaults }
+                    if !settings.modes.contains(where: { $0.id == settings.defaultModeID }) {
+                        settings.defaultModeID = settings.modes[0].id
+                    }
+                    onDelete()
+                }
+                .disabled(settings.modes.count <= 1)
+            }
+        } header: { Text(settings.modes.first { $0.id == modeID }?.name ?? "Modus") }
+    }
+}
+
+// MARK: - Wörterbuch
+
+struct DictionaryTab: View {
     @ObservedObject var settings: AppSettings
 
     var body: some View {
         Form {
             Section {
-                Toggle("Text nach der Erkennung bereinigen", isOn: $settings.postEnabled)
-            } footer: {
-                Text("Ein Textmodell setzt Satzzeichen, entfernt Füllwörter und korrigiert Erkennungsfehler. Schlägt es fehl, wird der unbearbeitete Text eingefügt.")
+                TextField("Fachbegriffe, Namen …", text: $settings.vocabulary, axis: .vertical)
+                    .lineLimit(2...5)
+            } header: { Text("Eigene Wörter") } footer: {
+                Text("Mit Komma trennen, z. B. „Claude, Cloudflare, jojuworld, Noa“. Hilft der Erkennung und den Modi bei der Schreibweise.")
                     .foregroundStyle(.secondary)
             }
 
-            if settings.postEnabled {
-                Section("Modell") {
-                    Picker("Anbieter", selection: $settings.postProvider) {
-                        ForEach(Provider.allCases.filter(\.supportsText)) { Text($0.title).tag($0) }
-                    }
-                    if settings.postProvider == .custom {
-                        TextField("Basis-URL", text: $settings.customBaseURL, prompt: Text("https://…/v1"))
-                    }
-                    ModelField(model: $settings.postModel, suggestions: settings.postProvider.textModels ?? [])
-                }
-
-                APIKeySection(provider: settings.postProvider,
-                              baseURL: settings.postProvider.openAIBase(custom: settings.customBaseURL))
-
-                Section {
-                    TextEditor(text: $settings.postPrompt)
-                        .font(.system(size: 12.5))
-                        .frame(minHeight: 170)
+            Section {
+                ForEach($settings.replacements) { $r in
                     HStack {
-                        Spacer()
-                        Button("Standard wiederherstellen") { settings.postPrompt = PostProcessor.defaultPrompt }
-                            .disabled(settings.postPrompt == PostProcessor.defaultPrompt)
+                        TextField("", text: $r.from, prompt: Text("gesprochen, z. B. n acht n"))
+                        Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                        TextField("", text: $r.to, prompt: Text("geschrieben, z. B. n8n"))
+                        Button { settings.replacements.removeAll { $0.id == r.id } } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
                     }
-                } header: { Text("Anweisung") } footer: {
-                    Text("Deine „Eigenen Wörter“ aus der Erkennung werden automatisch mitgegeben.").foregroundStyle(.secondary)
+                }
+                Button { settings.replacements.append(Replacement(from: "", to: "")) } label: {
+                    Label("Ersetzung hinzufügen", systemImage: "plus")
+                }
+            } header: { Text("Feste Ersetzungen") } footer: {
+                Text("Ganze Wörter, Groß-/Kleinschreibung egal. Läuft auf deinem Mac, auch im Modus „Wortgenau“.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Schreibweise") {
+                Toggle(isOn: $settings.timesAsDigits) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Uhrzeiten als Ziffern")
+                        Text("„sechzehn Uhr fünfundvierzig“ → „16:45 Uhr“").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Picker("Rechtschreibung", selection: $settings.spelling) {
+                    ForEach(Spelling.allCases) { Text($0.title).tag($0) }
                 }
             }
         }
@@ -514,18 +681,71 @@ struct OrbTab: View {
     }
 }
 
-// MARK: - Claude
+// MARK: - KI-Assistenten (MCP)
 
-struct ClaudeTab: View {
+enum MCPClient: String, CaseIterable, Identifiable {
+    case claude, codex, gemini, opencode, json
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .claude: return "Claude Code"
+        case .codex: return "Codex CLI"
+        case .gemini: return "Gemini CLI"
+        case .opencode: return "OpenCode"
+        case .json: return "Cursor, Windsurf, Claude Desktop & andere"
+        }
+    }
+    var hint: String {
+        switch self {
+        case .claude, .codex, .gemini: return "Einmal im Terminal ausführen."
+        case .opencode: return "In opencode.json (Projekt) oder ~/.config/opencode/opencode.json eintragen."
+        case .json: return "In die MCP-Konfiguration des Programms unter „mcpServers“ eintragen (z. B. ~/.cursor/mcp.json)."
+        }
+    }
+}
+
+struct AssistantsTab: View {
+    @ObservedObject var settings: AppSettings
     @ObservedObject var controller: DictationController
     @ObservedObject var status: AppStatus
+    @State private var client: MCPClient = .claude
     @State private var copied = false
+    @State private var sampleSpeaker: Speaker?
 
-    /// Uses the real install location (Dritte installieren evtl. nach ~/Programme) and shell-quotes it.
-    static var command: String {
-        let path = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/riffex-mcp").path
-        let quoted = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        return "claude mcp add --scope user \(Brand.name.lowercased()) -- \(quoted)"
+    static var bridgePath: String { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/riffex-mcp").path }
+    private static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+    private static func jsonQuote(_ s: String) -> String {
+        let data = try? JSONSerialization.data(withJSONObject: [s], options: [.withoutEscapingSlashes])
+        return String((String(data: data ?? Data(), encoding: .utf8) ?? "[\"\"]").dropFirst().dropLast())
+    }
+    static var name: String { Brand.name.lowercased() }
+
+    /// Kept for older callers (Claude Code command).
+    static var command: String { snippet(.claude) }
+
+    static func snippet(_ c: MCPClient) -> String {
+        let p = bridgePath
+        switch c {
+        case .claude: return "claude mcp add --scope user \(name) -- \(shellQuote(p))"
+        case .codex: return "codex mcp add \(name) -- \(shellQuote(p))"
+        case .gemini: return "gemini mcp add --scope user \(name) \(shellQuote(p))"
+        case .opencode:
+            return """
+            {
+              "mcp": {
+                "\(name)": { "type": "local", "command": [\(jsonQuote(p))], "enabled": true }
+              }
+            }
+            """
+        case .json:
+            return """
+            {
+              "mcpServers": {
+                "\(name)": { "command": \(jsonQuote(p)) }
+              }
+            }
+            """
+        }
     }
 
     var body: some View {
@@ -534,16 +754,45 @@ struct ClaudeTab: View {
                 LabeledContent("MCP-Server", value: status.mcp)
                 LabeledContent("Werkzeug", value: "ask_user_dictation")
             } header: { Text("Rückfragen per Sprache") } footer: {
-                Text("Claude Code stellt dir Fragen, du antwortest per Sprache. Die Karte erscheint neben der Anzeige – sprechen, Enter drücken (oder Esc zum Überspringen).").foregroundStyle(.secondary)
+                Text("Dein KI-Assistent stellt dir Fragen, du antwortest per Sprache. Die Karte erscheint neben der Anzeige – sprechen, Enter drücken (oder Esc zum Überspringen). Funktioniert mit jedem Programm, das MCP kann.")
+                    .foregroundStyle(.secondary)
             }
-            Section("In Claude Code eintragen (einmalig, im Terminal)") {
-                Text(Self.command)
+
+            Section {
+                Toggle("Fragen vorlesen", isOn: $settings.speakQuestions)
+                if settings.speakQuestions {
+                    Picker("Stimme", selection: $settings.voiceSource) {
+                        ForEach(VoiceSource.allCases) { Text($0.title).tag($0) }
+                    }
+                    if settings.voiceSource == .elevenlabs {
+                        TextField("Stimmen-ID (leer = Standard)", text: $settings.elevenVoiceID)
+                        if !Provider.elevenlabs.hasKey {
+                            Text("Dafür braucht es einen ElevenLabs-Key (Einstellungen → Erkennung). Ohne Key liest die Systemstimme.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button("Probe hören") {
+                        let s = Speaker()
+                        sampleSpeaker = s
+                        Task { @MainActor in await s.speak("Soll ich die Änderungen jetzt committen?", settings: settings) }
+                    }
+                }
+            } header: { Text("Vorlesen") } footer: {
+                Text("Die Frage wird zuerst vorgelesen, danach hört \(Brand.name) zu. Enter überspringt das Vorlesen.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Picker("Programm", selection: $client) {
+                    ForEach(MCPClient.allCases) { Text($0.title).tag($0) }
+                }
+                Text(Self.snippet(client))
                     .font(.system(size: 11.5, design: .monospaced))
                     .textSelection(.enabled)
                 HStack {
-                    Button(copied ? "Kopiert ✓" : "Befehl kopieren") {
+                    Button(copied ? "Kopiert ✓" : "Kopieren") {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(Self.command, forType: .string)
+                        NSPasteboard.general.setString(Self.snippet(client), forType: .string)
                         copied = true
                     }
                     Spacer()
@@ -553,7 +802,10 @@ struct ClaudeTab: View {
                         }
                     }
                 }
+            } header: { Text("Einrichten") } footer: {
+                Text(client.hint).foregroundStyle(.secondary)
             }
+            .onChange(of: client) { copied = false }
         }
         .formStyle(.grouped)
     }
@@ -561,41 +813,157 @@ struct ClaudeTab: View {
 
 // MARK: - Verlauf
 
+@MainActor
+final class HistoryPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
+    @Published var playing: UUID?
+    private var player: AVAudioPlayer?
+
+    func toggle(_ id: UUID, data: Data?) {
+        if playing == id { stop(); return }
+        stop()
+        guard let data, let p = try? AVAudioPlayer(data: data) else { return }
+        p.delegate = self
+        player = p
+        playing = id
+        p.play()
+    }
+
+    func stop() {
+        player?.stop()
+        player = nil
+        playing = nil
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.stop() }
+    }
+}
+
 struct HistoryTab: View {
+    @ObservedObject var settings: AppSettings
     @ObservedObject var controller: DictationController
+    @StateObject private var player = HistoryPlayer()
+    @State private var busy: Set<UUID> = []
+    @State private var confirmClear = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if controller.history.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "text.bubble").font(.largeTitle).foregroundStyle(.tertiary)
-                    Text("Noch keine Diktate").foregroundStyle(.secondary)
-                    Text("Der Verlauf bleibt nur im Arbeitsspeicher und verschwindet beim Beenden.")
-                        .font(.caption).foregroundStyle(.tertiary)
+        Form {
+            Section {
+                Picker("Aufbewahren", selection: $settings.retention) {
+                    ForEach(HistoryRetention.allCases) { Text($0.title).tag($0) }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                List(controller.history) { item in
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(item.text).textSelection(.enabled).lineLimit(4)
-                            Text(item.date, style: .time).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(item.text, forType: .string)
-                        } label: { Image(systemName: "doc.on.doc") }
-                            .buttonStyle(.borderless)
-                            .help("Kopieren")
-                    }
-                    .padding(.vertical, 3)
+                .onChange(of: settings.retention) { controller.purgeHistory() }
+                Toggle("Aufnahmen auch bei Erfolg aufbewahren (zum Anhören)", isOn: $settings.keepAudio)
+            } footer: {
+                Text("Der Verlauf liegt verschlüsselt auf diesem Mac (Schlüssel im Schlüsselbund). Fehlgeschlagene Aufnahmen bleiben immer erhalten und werden im Hintergrund neu versucht.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                if controller.history.isEmpty {
+                    Text("Noch keine Einträge").foregroundStyle(.secondary)
                 }
+                ForEach(controller.history) { item in row(item) }
+            } header: {
                 HStack {
+                    Text("Einträge")
                     Spacer()
-                    Button("Verlauf leeren") { controller.clearHistory() }.padding(10)
+                    if !controller.history.isEmpty {
+                        Button("Verlauf leeren", role: .destructive) { confirmClear = true }
+                            .buttonStyle(.borderless).font(.caption)
+                    }
                 }
             }
         }
+        .formStyle(.grouped)
+        .onDisappear { player.stop() }
+        .confirmationDialog("Gesamten Verlauf löschen?", isPresented: $confirmClear) {
+            Button("Löschen", role: .destructive) { player.stop(); controller.clearHistory() }
+        } message: { Text("Alle Texte und Aufnahmen werden endgültig gelöscht.") }
+    }
+
+    @ViewBuilder
+    private func row(_ item: HistoryItem) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon(item))
+                .foregroundStyle(item.status == .failed ? DS.warning : Color.secondary)
+                .frame(width: 18)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 3) {
+                if item.status == .failed {
+                    Text("Nicht erkannt").fontWeight(.medium)
+                    if let e = item.error { Text(e).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                } else {
+                    Text(item.text).textSelection(.enabled).lineLimit(5)
+                }
+                Text(meta(item)).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 10) {
+                if item.hasAudio {
+                    iconButton(player.playing == item.id ? "stop.fill" : "play.fill", "Anhören") {
+                        player.toggle(item.id, data: controller.historyAudio(item.id))
+                    }
+                }
+                if item.status == .failed {
+                    if busy.contains(item.id) {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        iconButton("arrow.clockwise", "Erneut versuchen") {
+                            busy.insert(item.id)
+                            Task { @MainActor in
+                                await controller.retry(item.id)
+                                busy.remove(item.id)
+                            }
+                        }
+                    }
+                } else {
+                    if item.raw != nil {
+                        iconButton("text.quote", "Wortgenau kopieren") { controller.copyRaw(item.id) }
+                    }
+                    iconButton("doc.on.doc", "Kopieren") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(item.text, forType: .string)
+                    }
+                }
+                iconButton("trash", "Löschen") {
+                    if player.playing == item.id { player.stop() }
+                    controller.deleteHistory(item.id)
+                }
+            }
+        }
+        .padding(.vertical, 3)
+    }
+
+    private func iconButton(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol) }
+            .buttonStyle(.borderless)
+            .help(help)
+    }
+
+    private func icon(_ i: HistoryItem) -> String {
+        if i.status == .failed { return "exclamationmark.triangle.fill" }
+        switch i.source {
+        case .dictation: return "text.bubble"
+        case .question: return "questionmark.bubble"
+        case .file: return "waveform"
+        }
+    }
+
+    private func meta(_ i: HistoryItem) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.doesRelativeDateFormatting = true
+        f.dateStyle = .short
+        f.timeStyle = .short
+        var parts = [f.string(from: i.date)]
+        if let m = i.modeID, let mode = settings.modes.first(where: { $0.id == m }) { parts.append(mode.name) }
+        switch i.source {
+        case .question: parts.append("Antwort an KI")
+        case .file: parts.append("Audiodatei")
+        case .dictation: break
+        }
+        if i.status == .failed, i.attempts > 0 { parts.append("\(i.attempts) Versuch\(i.attempts == 1 ? "" : "e")") }
+        return parts.joined(separator: " · ")
     }
 }

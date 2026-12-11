@@ -55,7 +55,7 @@ struct MenuPopoverView: View {
                 }
             }
 
-            if let last = controller.history.first {
+            if let last = controller.lastText {
                 card {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -63,7 +63,7 @@ struct MenuPopoverView: View {
                             Spacer()
                             Button {
                                 NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(last.text, forType: .string)
+                                NSPasteboard.general.setString(last, forType: .string)
                                 copied = true
                             } label: {
                                 Label(copied ? "Kopiert" : "Kopieren", systemImage: copied ? "checkmark" : "doc.on.doc")
@@ -72,7 +72,7 @@ struct MenuPopoverView: View {
                             .buttonStyle(.plain)
                             .foregroundStyle(Color.accentColor)
                         }
-                        Text(last.text).font(.system(size: 12.5)).lineLimit(4).textSelection(.enabled)
+                        Text(last).font(.system(size: 12.5)).lineLimit(4).textSelection(.enabled)
                     }
                 }
             }
@@ -83,7 +83,7 @@ struct MenuPopoverView: View {
                         SettingsIcon(symbol: "waveform", color: .blue, size: 22)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(settings.model).font(.system(size: 12.5, weight: .medium))
-                            Text("\(settings.provider == .custom ? "Eigener Endpunkt" : settings.provider.title)\(settings.useLive ? " · Live" : "") · \(languageName)\(settings.postEnabled ? " · + \(settings.postModel)" : "")")
+                            Text("\(settings.provider == .custom ? "Eigener Endpunkt" : settings.provider.title)\(settings.useLive ? " · Live" : "") · \(languageName)\(settings.postEnabled ? " · \(settings.defaultMode.name)" : "")")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         Spacer()
