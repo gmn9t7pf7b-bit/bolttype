@@ -11,8 +11,8 @@ internal static class Theme
         Color.FromRgb(0x33, 0x9E, 0xFF), Color.FromRgb(0x8C, 0x66, 0xFF), Color.FromRgb(0xFF, 0x61, 0xB3),
         Color.FromRgb(0xFF, 0x9E, 0x4D), Color.FromRgb(0x33, 0x9E, 0xFF),
     };
-    public static readonly SolidColorBrush Glass = Freeze(new SolidColorBrush(Color.FromArgb(0xEB, 0x1C, 0x1C, 0x21)));
-    public static readonly SolidColorBrush Card = Freeze(new SolidColorBrush(Color.FromArgb(0xF5, 0x1E, 0x1E, 0x23)));
+    public static readonly SolidColorBrush Glass = Freeze(new SolidColorBrush(Color.FromArgb(0xFF, 0x0A, 0x0A, 0x0B)));
+    public static readonly SolidColorBrush Card = Freeze(new SolidColorBrush(Color.FromArgb(0xFF, 0x0C, 0x0C, 0x0D)));
     public static readonly SolidColorBrush Hairline = Freeze(new SolidColorBrush(Color.FromArgb(0x29, 0xFF, 0xFF, 0xFF)));
     public static readonly SolidColorBrush White = Brushes.White;
     public static readonly SolidColorBrush White85 = Freeze(new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)));

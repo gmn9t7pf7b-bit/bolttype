@@ -32,15 +32,17 @@ enum DS {
     }
 }
 
-/// Glass that falls back to a flat tint when rendering debug snapshots (blur can't be captured offscreen).
+/// Deep, opaque onyx black (Jonas: das durchscheinende Blur-Grau „sieht billig aus“).
+/// Solid, so the desktop never tints it grey; a faint top sheen keeps it from looking flat.
 struct Glass: View {
     var material: NSVisualEffectView.Material = .hudWindow
     static var snapshotMode = false
     var body: some View {
-        if Self.snapshotMode {
-            Color(red: 0.11, green: 0.11, blue: 0.13).opacity(0.92)
-        } else {
-            GlassBackground(material: material)
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.085), Color(white: 0.012)],
+                           startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color.white.opacity(0.06), .clear],
+                           startPoint: .top, endPoint: .center)
         }
     }
 }
