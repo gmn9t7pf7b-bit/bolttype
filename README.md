@@ -7,7 +7,7 @@ Eigene Alternative zu Spokenly, gebaut am 2026-12-10.
 - **Halten:** rechte ⌘-Taste gedrückt halten → sprechen → loslassen → Text wird eingefügt. (Einstellbar: rechte ⌥/⌃/⇧, fn.)
   Kurzes Antippen oder Kürzel wie ⌘C lösen nichts aus.
 - **Umschalten:** `⌃⌥D` einmal = Start, nochmal = Stopp (frei belegbar). Klick auf die Kugel macht dasselbe.
-- **Esc** bricht eine Aufnahme ab.
+- **Return** beendet eine per Kürzel gestartete Aufnahme und fügt ein (Return wird dabei abgefangen). **Esc** bricht ab.
 - **Anzeige:** kleiner runder Knopf aus dunklem Glas, frei verschiebbar (ziehen), Scrollen = Größe, Rechtsklick = Menü.
   Ruhe: Mikrofon · Sprechen: weiße Wellenbalken + schillernder Ring/Halo nach Lautstärke · Erkennen: drei Punkte ·
   grünes Häkchen = eingefügt · Pille „Kopiert ⌘V“ = Zwischenablage · Pille mit ⚠︎ = Fehler.

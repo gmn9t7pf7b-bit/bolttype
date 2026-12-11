@@ -92,6 +92,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkeys.onHoldInterrupted = { [weak self] in self?.controller.holdInterrupted() }
         hotkeys.onToggle = { [weak self] in self?.controller.toggle() }
         hotkeys.onEscape = { [weak self] in self?.controller.escape() }
+        hotkeys.onReturn = { [weak self] in self?.controller.returnPressed() }
+        controller.$returnFinishes.removeDuplicates().sink { [weak self] on in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.hotkeys.captureReturn(on) } }
+        }.store(in: &bag)
         hotkeys.holdKey = settings.holdKey
         hotkeys.installMonitors()
         hotkeys.registerToggle(settings.toggleHotkey)

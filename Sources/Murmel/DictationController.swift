@@ -37,7 +37,11 @@ final class DictationController: ObservableObject {
     let settings: AppSettings
     private let recorder = AudioRecorder()
     private var live: LiveTranscriber?
-    private var mode: Mode?
+    private var mode: Mode? {
+        didSet { let r = mode == .toggle; if returnFinishes != r { returnFinishes = r } }
+    }
+    /// True while a toggle dictation records: Return then finishes and inserts (AppDelegate captures the key).
+    @Published private(set) var returnFinishes = false
     private var holdVisible = false
     private var holdTask: Task<Void, Never>?
     private var resetTask: Task<Void, Never>?
@@ -101,6 +105,10 @@ final class DictationController: ObservableObject {
             setPhase(.recording)
             playStart()
         }
+    }
+
+    func returnPressed() {
+        if mode == .toggle { finishDictation() }
     }
 
     func escape() {
