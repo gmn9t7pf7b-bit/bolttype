@@ -212,9 +212,8 @@ internal sealed class OrbWindow : Window
         else if (!visible && IsVisible) Hide();
 
         Opacity = p.Kind == PhaseKind.Idle ? _s.IdleOpacity : 1;
-        var recording = p.Kind == PhaseKind.Recording;
-        _ring.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
-        _halo.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
+        _ring.Visibility = Visibility.Collapsed; // kein farbiger Ring mehr (wirkte nicht edel)
+        _halo.Visibility = Visibility.Collapsed;
         if (_shown == p.Kind && _shownMsg == p.Message) return;
         _shown = p.Kind; _shownMsg = p.Message;
 
@@ -225,7 +224,7 @@ internal sealed class OrbWindow : Window
             PhaseKind.Idle => Glyph(Theme.IconMic, D * 0.38, Theme.White85),
             PhaseKind.Recording => Bars(),
             PhaseKind.Transcribing => Dots(),
-            PhaseKind.Inserted => Glyph(Theme.IconCheck, D * 0.38, Theme.Success),
+            PhaseKind.Inserted => Glyph(Theme.IconCheck, D * 0.30, Theme.White85),
             PhaseKind.Clipboard => Row(Glyph(Theme.IconPaste, 14, Theme.White85), Label("Kopiert"), KeyCap("Strg+V")),
             _ => Row(Glyph(Theme.IconWarning, 14, Theme.Warning), ErrorLabel(p.Message)),
         };

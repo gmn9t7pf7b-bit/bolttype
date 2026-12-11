@@ -23,23 +23,8 @@ struct IndicatorView: View {
     var body: some View {
         let d = CGFloat(settings.orbSize)
         let phase = controller.phase
-        let level = CGFloat(controller.level)
-        let recording = phase == .recording
 
         ZStack {
-            if recording {
-                // Iridescent halo that breathes with the voice.
-                TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in
-                    let rot = tl.date.timeIntervalSinceReferenceDate * 90
-                    Circle()
-                        .fill(DS.glowGradient(rotation: rot))
-                        .frame(width: d * (1.15 + level * 0.45), height: d * (1.15 + level * 0.45))
-                        .blur(radius: d * 0.22)
-                        .opacity(0.35 + Double(level) * 0.55)
-                }
-                .transition(.opacity)
-            }
-
             anchored(content(phase, d: d)
                 .padding(.horizontal, isPill(phase) ? d * 0.34 : 0)
                 .frame(minWidth: d, minHeight: d, maxHeight: d)
@@ -48,16 +33,6 @@ struct IndicatorView: View {
                     Capsule(style: .continuous)
                         .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
                 )
-                .overlay {
-                    if recording {
-                        TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in
-                            Capsule(style: .continuous)
-                                .strokeBorder(DS.glowGradient(rotation: tl.date.timeIntervalSinceReferenceDate * 120),
-                                              lineWidth: 1.6)
-                                .opacity(0.55 + Double(level) * 0.45)
-                        }
-                    }
-                }
                 .shadow(color: .black.opacity(0.35), radius: 10, y: 4), d: d)
         }
         .opacity(phase == .idle ? settings.idleOpacity : 1)
@@ -109,8 +84,8 @@ struct IndicatorView: View {
                 .transition(.opacity)
         case .inserted:
             Image(systemName: "checkmark")
-                .font(.system(size: d * 0.36, weight: .bold))
-                .foregroundStyle(DS.success)
+                .font(.system(size: d * 0.30, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
         case .clipboard:
             HStack(spacing: 7) {
