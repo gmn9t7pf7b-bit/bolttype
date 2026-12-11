@@ -73,7 +73,8 @@ Sicherheitslücke gefunden? Siehe [SECURITY.md](SECURITY.md).
 - `.github/workflows/build.yml` – baut und testet beide Versionen, inkl. Ende-zu-Ende-Selbsttest unter Windows.
 
 ## Lizenz
-MIT – siehe [LICENSE](LICENSE).
+Kostenlos nutzbar, Veränderungen und Weiterentwicklungen nur mit ausdrücklicher schriftlicher Erlaubnis – siehe [LICENSE](LICENSE).
+Der Quellcode ist einsehbar, aber **nicht Open Source** im Sinne der OSI.
 
 ---
 

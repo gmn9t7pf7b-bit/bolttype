@@ -52,3 +52,10 @@
   mehr), Frage-Karte `KeyPanel.level = .statusBar` statt `.floating`; Windows: Einstellungen kurz `Topmost`. Gebaut, NICHT installiert
   (parallele Modi-Session hatte unfertige Änderungen in der Arbeitskopie). Drei Beispiel-Modi für Jonas' Profil („Ins Spanische übersetzen“,
   „Gesprochene Satzzeichen“, „Diktat aufräumen“) an die Modi-Session übergeben.
+- 2026-12-11 (Nachtrag): Jonas: bunte Farben (Halo) gut → wieder an, NUR der harte Glow-Ring um die Kugel bleibt weg.
+  Enter bei Kürzel-Aufnahme: beendet, fügt ein UND gibt Return an die App weiter (120 ms nach ⌘V; Mac `TextInserter.sendReturnSoon`,
+  Windows `SendReturnAsync`). Beenden per Kürzel → kein Return.
+  Tempo: Nachbearbeitung (gpt-6-luna) kostet ~0,9–2 s (gemessen per curl, `service_tier: priority` brachte nichts).
+  Jetzt: ≤ 5 Wörter ohne Füllwort/Wiederholung → keine Nachbearbeitung (`PostProcessor.canSkip`/`CanSkip`), Verbindung zum Textmodell
+  wird beim Aufnahmestart vorgewärmt (GET /models, nur Mac), Zeit-Log in Konsole.app (Subsystem com.jojuworld.murmel, Kategorie timing).
+  CI grün (42 Tests).

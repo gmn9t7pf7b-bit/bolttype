@@ -1,21 +1,44 @@
-MIT License
+Riffex – Nutzungslizenz / License
+Copyright (c) 2026 der Urheber von Riffex (the Riffex author). Alle Rechte vorbehalten. All rights reserved.
 
-Copyright (c) 2026 Riffex contributors
+DEUTSCH
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Nutzung erlaubt. Du darfst Riffex kostenlos herunterladen, installieren und für private wie berufliche
+   Zwecke benutzen, auf beliebig vielen eigenen Geräten.
+2. Weitergabe nur unverändert. Du darfst die unveränderten, offiziellen Installationspakete und den
+   unveränderten Quellcode weitergeben, wenn diese Lizenz beiliegt und du dafür kein Geld verlangst.
+3. Keine Änderungen ohne Erlaubnis. Ohne vorherige ausdrückliche schriftliche Erlaubnis des Urhebers
+   ist es nicht gestattet,
+   a) den Quellcode oder die Programme zu verändern, zu übersetzen oder Teile davon in andere Software
+      zu übernehmen,
+   b) veränderte Fassungen oder darauf aufbauende Werke zu erstellen, zu veröffentlichen oder weiterzugeben,
+   c) Riffex zu verkaufen, zu vermieten oder als bezahlten Dienst anzubieten.
+   Den Quellcode zu lesen, um zu prüfen, was das Programm tut, und ihn für die eigene Nutzung
+   unverändert selbst zu kompilieren, ist erlaubt. Gesetzlich zwingend erlaubte Handlungen
+   (z. B. §§ 69d, 69e UrhG) bleiben unberührt.
+4. Namen und Zeichen. Name, Logo und Gestaltung von Riffex dürfen nicht für andere Produkte verwendet werden.
+5. Keine Gewähr. Riffex wird ohne Gewähr bereitgestellt. Der Urheber haftet nur bei Vorsatz, grober
+   Fahrlässigkeit und nach zwingendem Recht (z. B. Produkthaftungsgesetz, Verletzung von Leben,
+   Körper oder Gesundheit).
+6. Dienste Dritter. Für die Spracherkennung nutzt Riffex Anbieter, die du selbst auswählst und mit deinem
+   eigenen API-Key bezahlst. Deren Bedingungen gelten zusätzlich.
+7. Erlaubnis anfragen. Wer Riffex verändern oder in eigene Projekte übernehmen möchte, fragt vorher an
+   (Kontakt über das Projekt-Repository). Eine Erlaubnis gilt nur, wenn sie schriftlich erteilt wurde.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Bei Abweichungen zwischen den Sprachfassungen gilt die deutsche Fassung.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+ENGLISH
+
+1. Use. You may download, install and use Riffex free of charge, privately and commercially,
+   on any number of your own devices.
+2. Unmodified redistribution. You may share the unmodified official packages and the unmodified source
+   code, together with this license and free of charge.
+3. No modifications without permission. Without prior express written permission from the author you
+   may not (a) modify, translate or copy parts of the source code or programs into other software,
+   (b) create, publish or distribute modified versions or derivative works, or (c) sell, rent or offer
+   Riffex as a paid service. Reading the source to see what it does and building it unmodified for your
+   own use is allowed. Rights granted by mandatory law remain unaffected.
+4. The Riffex name, logo and design may not be used for other products.
+5. Riffex is provided "as is", without warranty, to the extent permitted by law.
+6. Speech recognition uses third-party providers you choose and pay with your own API key; their terms apply.
+7. To ask for permission, contact the author via the project repository. Permission is only valid in writing.
