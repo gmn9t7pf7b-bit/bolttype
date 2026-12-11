@@ -10,7 +10,8 @@ final class KeyPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        level = .floating
+        // .statusBar (like the orb), not .floating: apps such as Claude use floating windows too and covered the card.
+        level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isReleasedWhenClosed = false

@@ -167,7 +167,11 @@ internal sealed class AppHost : IDisposable
             _settings.Show();
         }
         else _settings.Navigate(page);
+        // Tray apps may not steal focus – briefly topmost so the window never opens behind the active app.
+        if (_settings.WindowState == WindowState.Minimized) _settings.WindowState = WindowState.Normal;
+        _settings.Topmost = true;
         _settings.Activate();
+        _settings.Topmost = false;
     }
 
     Forms.ContextMenuStrip BuildMenu()

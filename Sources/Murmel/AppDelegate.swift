@@ -224,7 +224,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.center()
             settingsWindow = w
         }
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        bringToFront(settingsWindow)
+    }
+
+    /// Menu-bar apps (LSUIElement) are not reliably activated by `activate(ignoringOtherApps:)` since macOS 14 –
+    /// the window then opened behind the frontmost app (e.g. Claude). Lift it above everything once, activate,
+    /// then drop it back to the normal level so it behaves like an ordinary window afterwards.
+    func bringToFront(_ w: NSWindow?) {
+        guard let w else { return }
+        if w.isMiniaturized { w.deminiaturize(nil) }
+        w.level = .floating
+        w.orderFrontRegardless()
+        NSApp.activate()
+        w.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak w] in w?.level = .normal }
     }
 }
