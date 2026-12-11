@@ -64,3 +64,10 @@
   (bei 0,45 s Pause, DictationController `scheduleSpeculation`/`takeSpeculation`) + Standard-Textmodell gpt-5.4-nano (~1,1 s, gemessen).
 - 2026-12-11: Start-/Stopp-Töne: Jonas fand Tink/Pop „billig“ → eigener synthetisierter Glocken-Zweiklang (Start E5→H5 aufsteigend, Stopp absteigend,
   sanfter Einsatz, leichte Schwebung, kurzer Raumhall), im Speicher erzeugt: Mac `Chimes.swift`, Windows `Sounds.cs` (gleiche Synthese). Commit b0a1ae5, installiert.
+- 2026-12-11 abends: **Feedback-Knopf** (Fehler / Neue Funktion / Sicherheit). Mac: `Feedback.swift` (eigenes Fenster), erreichbar im
+  Menüleisten-Fenster („Feedback“) und Rechtsklick-Menü („Feedback senden …“). Windows: `Riffex.Core/Feedback.cs` (+ `FeedbackTests.cs`),
+  `Riffex/FeedbackWindow.cs`, Tray-Menü „Feedback senden …“. Beide schicken direkt an `https://feedback.jojuworld.com/api/feedback`
+  (Projekt `claude code/feedback`, D1 in der EU, Drossel, Push an Jonas, Lesen in Xatu → Feedback). Mitgeschickt: Kategorie, Text,
+  freiwillige E-Mail, App- und OS-Version – keine Diktate/Keys. Beim öffentlichen Umbenennen: Endpunkt bleibt, App-Id `riffex` im Worker
+  (`APPS`) ggf. ergänzen. Mac gebaut (swift build ok), NICHT installiert (parallele Session hat offene Änderungen).
+
