@@ -309,6 +309,7 @@ final class MeetingController: ObservableObject {
     }
 
     func purge() {
+        guard phase == .idle || phase.isFailed else { return }
         store.purge(olderThan: settings.retention.seconds)
         meetings = store.items
     }
@@ -725,9 +726,8 @@ struct MeetingStart: View {
                 ScrollView {
                     Text(meetings.liveNotes.isEmpty ? "Live-Notizen erscheinen alle paar Minuten …" : "")
                         .foregroundStyle(.secondary)
-                    if let a = try? AttributedString(markdown: meetings.liveNotes,
-                                                     options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
-                        Text(a).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+                    if !meetings.liveNotes.isEmpty {
+                        Text(safeMarkdown(meetings.liveNotes)).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
                     }
                 }
                 .frame(maxWidth: 520, maxHeight: 220)
@@ -871,9 +871,7 @@ struct MeetingDetail: View {
     }
 
     private func markdown(_ s: String) -> some View {
-        let a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(s)
-        return Text(a).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        return Text(safeMarkdown(s)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func reassign(_ seg: UUID, to i: Int) {
@@ -939,4 +937,11 @@ struct MeetingsTab: View {
         p.allowsMultipleSelection = false
         if p.runModal() == .OK, let u = p.url { then(u) }
     }
+}
+
+/// Markdown from a text model (fed with meeting audio) is shown bold/italic only – links are removed so nothing clickable comes from a transcript.
+func safeMarkdown(_ s: String) -> AttributedString {
+    var a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+    for run in a.runs where run.link != nil { a[run.range].link = nil }
+    return a
 }

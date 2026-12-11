@@ -492,6 +492,7 @@ final class DictationController: ObservableObject {
     func purgeHistory() {
         store.purge(olderThan: settings.retention.seconds)
         history = store.items
+        MeetingController.shared.purge() // meetings follow the same retention
     }
 
     // MARK: - Audio files (voice memos, WhatsApp voice messages …)

@@ -78,6 +78,7 @@ final class Updater: ObservableObject {
         state = .downloading
         do {
             let (tmp, resp) = try await URLSession.shared.download(from: asset.url)
+            defer { try? FileManager.default.removeItem(at: tmp) }
             guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.download }
             let data = try Data(contentsOf: tmp, options: .mappedIfSafe)
             // GitHub publishes a SHA-256 per asset; a release without it is not installed automatically.
@@ -89,6 +90,7 @@ final class Updater: ObservableObject {
             let newApp = try await Task.detached { try Self.extractApp(from: tmp) }.value
             try Self.verify(newApp)
             let current = Bundle.main.bundleURL
+            defer { try? FileManager.default.removeItem(at: newApp.deletingLastPathComponent()) }
             _ = try FileManager.default.replaceItemAt(current, withItemAt: newApp)
             Self.relaunch(current)
         } catch {
@@ -148,9 +150,21 @@ final class Updater: ObservableObject {
             throw UpdateError.identity
         }
         var info: CFDictionary?
-        SecCodeCopySigningInformation(code, [], &info)
+        SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info)
         let id = (info as? [String: Any])?[kSecCodeInfoIdentifier as String] as? String
         guard id == Bundle.main.bundleIdentifier else { throw UpdateError.identity }
+        // Once Riffex is signed with a Developer ID, an update must come from the same team.
+        if let team = teamID(Bundle.main.bundleURL) {
+            guard (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String == team else { throw UpdateError.identity }
+        }
+    }
+
+    private static func teamID(_ app: URL) -> String? {
+        var code: SecStaticCode?
+        var info: CFDictionary?
+        guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
+              SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess else { return nil }
+        return (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
     }
 
     private static func relaunch(_ app: URL) {

@@ -10,8 +10,14 @@ der erkannte Text landet direkt dort, wo der Cursor steht. Erkennung über Anbie
 - **Halten zum Sprechen** (Mac: rechte ⌘ · Windows: rechte Strg) – loslassen fügt ein.
 - **Starten/Stoppen per Kürzel** (Mac: ⌃⌥D · Windows: Strg+Alt+D, frei belegbar). Während so einer Aufnahme fügt auch **Return/Enter** ein. **Esc** bricht ab.
 - **Live-Erkennung**: Text ist direkt nach dem Sprechen da (ElevenLabs Scribe Live, OpenAI Realtime, Gemini Live) – mit automatischem Rückfall auf Datei-Upload.
-- **Nachbearbeitung** (optional): ein Textmodell setzt Satzzeichen, entfernt Füllwörter und setzt Selbstkorrekturen um.
-- **Rückfragen für Claude Code** (MCP-Werkzeug `ask_user_dictation`): Claude fragt, du antwortest per Sprache.
+- **Modi mit eigenem Kürzel**: Wortgenau, Aufräumen, Ruhig, Emoji – und eigene (z. B. „Ins Spanische übersetzen“). Jeder Modus hat einen eigenen Auftrag ans Textmodell.
+- **Wörterbuch**: Fachbegriffe, Ersetzungen („n acht n“ → „n8n“), Uhrzeiten als Ziffern („sechzehn Uhr dreißig“ → „16:30 Uhr“), Schweizer Schreibweise (ss statt ß).
+- **Verlauf** verschlüsselt auf der Festplatte, Speicherdauer wählbar (Standard 1 Tag; 48 h, 7/30/90 Tage, immer). Fehlgeschlagene Aufnahmen bleiben drin: anhören, erneut versuchen – und Riffex versucht es im Hintergrund selbst.
+- **Meetings** (Mac): im Raum oder online (Mikrofon + Ton vom Mac), Transkript nach Personen (mit ElevenLabs), Namen änderbar, Zusammenfassung mit Entscheidungen und To-dos, Live-Notizen (Beta), Export als Markdown/Untertitel.
+- **Audiodateien** (Sprachmemos, Sprachnachrichten) in Text umwandeln oder als Meeting auswerten.
+- **Erkennung auf dem Gerät** (Mac): offline und kostenlos mit Apples Spracherkennung (ab macOS 26 SpeechAnalyzer), mit Gerätecheck und Geschwindigkeitstest.
+- **Updates in der App** (aus den Veröffentlichungen dieses Projekts, mit Prüfsumme).
+- **Rückfragen für KI-Assistenten** (MCP-Werkzeug `ask_user_dictation`; Claude Code, Codex, Gemini CLI, OpenCode, alle MCP-Programme): die KI fragt – auf Wunsch laut vorgelesen –, du antwortest per Sprache.
 
 ## Installieren
 
@@ -58,7 +64,8 @@ Danach kann Claude mit `mcp__riffex__ask_user_dictation` Fragen stellen; die Fra
 ## Datenschutz & Sicherheit
 - **Keine Telemetrie, kein eigener Server.** Audio geht nur an den gewählten Anbieter.
 - **API-Keys** nur im macOS-Schlüsselbund bzw. in der Windows-Anmeldeinformationsverwaltung – nie in Dateien oder Logs.
-- **Keine Audiodateien auf der Festplatte**; der Verlauf bleibt nur im Arbeitsspeicher.
+- **Verlauf, Meetings und Aufnahmen nur verschlüsselt** (AES-GCM, Schlüssel im Schlüsselbund, nur dieses Gerät) und nur so lange wie eingestellt. Meeting-Aufnahmen werden nach dem fertigen Transkript gelöscht.
+- **Updates** nur von GitHub, mit SHA-256-Prüfung und Prüfung der App-Signatur (Bundle-ID; ab Developer-ID-Signatur auch Team).
 - Eingefügter Text wird als „vorübergehend“ markiert (Zwischenablage-Verlauf/-Manager ignorieren ihn), die alte Zwischenablage wird wiederhergestellt.
 - **MCP-Server** nur auf `127.0.0.1`, mit zufälligem Token (Datei nur für deinen Benutzer lesbar), Host-/Origin-Prüfung gegen Browser-Angriffe, Größenlimits.
 - Endpunkte nur per https/wss; Fehlermeldungen der Anbieter werden gefiltert (manche schicken den Key zurück).

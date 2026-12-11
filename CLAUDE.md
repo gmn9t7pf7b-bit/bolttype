@@ -71,3 +71,15 @@
   freiwillige E-Mail, App- und OS-Version – keine Diktate/Keys. Beim öffentlichen Umbenennen: Endpunkt bleibt, App-Id `riffex` im Worker
   (`APPS`) ggf. ergänzen. Mac gebaut (swift build ok), NICHT installiert (parallele Session hat offene Änderungen).
 
+- 2026-12-11 spät (Sitzung „Murmeltool vs. Blitztext“): Blitztext/Spokenly-Gleichstand Mac. Neu: `Modes.swift` (Modi mit eigenem Kürzel,
+  Carbon-Hotkey-IDs 100+i; Wörterbuch-Regeln `TextRules`), `History.swift` (`Vault` = AES-GCM-Dateien unter Application Support/Murmel/<Ordner>,
+  Schlüssel `history.key`; Verlauf mit Speicherdauer, Neuversuch 15 s…1 h), `Support.swift` (Stummschalten, Audiodateien, `Speaker` fürs Vorlesen),
+  `Meeting.swift` (Meetings: im Raum/online via ScreenCaptureKit, ElevenLabs-Diarisierung, Mikro = „Ich“, Echo-Filter, Zusammenfassung,
+  Live-Notizen Beta, Export md/srt, verschlüsselt, folgen der Verlauf-Speicherdauer), `Updater.swift` (GitHub-Releases `Brand.updateRepo`,
+  Asset `*-macOS.dmg`, SHA-256 aus Asset-`digest` Pflicht, Bundle-ID-Check, Team-ID-Pin sobald Developer-ID-signiert; Update-Check klappt erst,
+  wenn das Repo öffentlich ist), `LocalRecognizer.swift` (Anbieter „Auf dem Gerät“: macOS 26 SpeechAnalyzer, sonst SFSpeechRecognizer
+  on-device; Gerätecheck + Geschwindigkeitstest per TTS-Testsatz). Rechte-⌘+L-Fix: Halte-Aufnahme wird beim Kürzel zur Umschalt-Aufnahme.
+  Jonas' 3 eigene Modi gesetzt (Prompts in `.local/jonas-modi.md`, gitignored). Lizenz: Nutzung frei, Änderung nur mit schriftlicher Erlaubnis.
+  Installiert. NICHT von Hand getestet: echte Meetings (Systemaudio-Freigabe nötig), Modi-Kürzel, rechte ⌘+L, Vorlesen, Offline-Erkennung.
+  Snapshots mit dem Debug-Build lösen jetzt eine Schlüsselbund-Abfrage aus (anderes Signatur-Ich) → nicht unbeaufsichtigt laufen lassen.
+  Offen: Windows-Gleichstand, Parakeet (sherpa-onnx) als optionaler Download, Notarisierung, öffentlicher Name/Menüleisten-Symbol.
