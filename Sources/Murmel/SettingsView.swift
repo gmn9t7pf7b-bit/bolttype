@@ -93,7 +93,7 @@ struct SettingsView: View {
                 case .recognition: RecognitionTab(settings: settings)
                 case .modes: ModesTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
                 case .dictionary: DictionaryTab(settings: settings)
-                case .meetings: MeetingsTab(settings: settings)
+                case .meetings: MeetingsTab(settings: settings, controller: controller)
                 case .shortcuts: KeysTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
                 case .appearance: OrbTab(settings: settings)
                 case .assistants: AssistantsTab(settings: settings, controller: controller, status: status)
@@ -177,6 +177,8 @@ struct GeneralPane: View {
                 Text("Steht der Cursor in keinem Textfeld, landet der Text in der Zwischenablage (⌘V).")
                     .foregroundStyle(.secondary)
             }
+
+            UpdateSection(settings: settings)
         }
         .formStyle(.grouped)
     }
@@ -965,5 +967,46 @@ struct HistoryTab: View {
         }
         if i.status == .failed, i.attempts > 0 { parts.append("\(i.attempts) Versuch\(i.attempts == 1 ? "" : "e")") }
         return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Updates
+
+struct UpdateSection: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var updater = Updater.shared
+
+    var body: some View {
+        Section {
+            Toggle("Automatisch nach Updates suchen", isOn: $settings.checkUpdates)
+            HStack {
+                Text(statusText).foregroundStyle(.secondary)
+                Spacer()
+                switch updater.state {
+                case .available:
+                    Button("Jetzt installieren") { Task { await updater.install() } }
+                        .buttonStyle(.borderedProminent)
+                case .checking, .downloading, .installing:
+                    ProgressView().controlSize(.small)
+                default:
+                    Button("Jetzt suchen") { Task { await updater.check(manual: true) } }
+                }
+            }
+        } header: { Text("Updates") } footer: {
+            Text("Version \(Updater.currentVersion). Updates kommen direkt aus den Veröffentlichungen des Projekts und werden vor der Installation geprüft.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var statusText: String {
+        switch updater.state {
+        case .idle: return "Noch nicht gesucht"
+        case .checking: return "Suche …"
+        case .upToDate: return "Du hast die neueste Version"
+        case let .available(v): return "Version \(v) ist da"
+        case .downloading: return "Lädt …"
+        case .installing: return "Installiert – \(Brand.name) startet gleich neu"
+        case let .failed(m): return m
+        }
     }
 }

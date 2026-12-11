@@ -20,21 +20,17 @@ struct HistoryItem: Codable, Identifiable, Equatable {
     var source: Source = .dictation
 }
 
-/// Encrypted history on disk (AES-GCM, key only in the keychain, ThisDeviceOnly).
-/// One file per entry plus an optional audio file. Expired entries are deleted by `purge`.
-@MainActor
-final class HistoryStore {
-    private let dir: URL
+/// Encrypted files in one folder under Application Support (AES-GCM, one key in the keychain, ThisDeviceOnly).
+final class Vault {
+    let dir: URL
     private let key: SymmetricKey?
-    private(set) var items: [HistoryItem] = []
 
-    init() {
+    init(folder: String) {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        dir = base.appendingPathComponent("Murmel/History", isDirectory: true)
+        dir = base.appendingPathComponent("Murmel/\(folder)", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
                                                  attributes: [.posixPermissions: 0o700])
         key = Self.loadKey()
-        load()
     }
 
     private static func loadKey() -> SymmetricKey? {
@@ -48,31 +44,45 @@ final class HistoryStore {
         return k
     }
 
-    private func url(_ id: UUID, _ ext: String) -> URL { dir.appendingPathComponent("\(id.uuidString).\(ext)") }
+    func url(_ name: String) -> URL { dir.appendingPathComponent(name) }
 
-    private func seal(_ data: Data) -> Data? {
-        guard let key, let box = try? AES.GCM.seal(data, using: key) else { return nil }
-        return box.combined
-    }
-
-    private func open(_ data: Data) -> Data? {
-        guard let key, let box = try? AES.GCM.SealedBox(combined: data) else { return nil }
-        return try? AES.GCM.open(box, using: key)
-    }
-
-    private func write(_ data: Data, to u: URL) {
-        guard let enc = seal(data) else { return }
+    func write(_ data: Data, _ name: String) {
+        guard let key, let box = try? AES.GCM.seal(data, using: key), let enc = box.combined else { return }
+        let u = url(name)
         try? enc.write(to: u, options: [.atomic, .completeFileProtection])
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: u.path)
     }
 
+    func read(_ name: String) -> Data? {
+        guard let key, let enc = try? Data(contentsOf: url(name)),
+              let box = try? AES.GCM.SealedBox(combined: enc) else { return nil }
+        return try? AES.GCM.open(box, using: key)
+    }
+
+    func remove(_ name: String) { try? FileManager.default.removeItem(at: url(name)) }
+
+    func names(ext: String) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".\(ext)") }
+    }
+
+    func removeAll() {
+        for n in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] { remove(n) }
+    }
+}
+
+/// Encrypted history on disk. One file per entry plus an optional audio file. Expired entries are deleted by `purge`.
+@MainActor
+final class HistoryStore {
+    private let vault = Vault(folder: "History")
+    private(set) var items: [HistoryItem] = []
+
+    init() { load() }
+
     private func load() {
-        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
         var list: [HistoryItem] = []
-        for f in files where f.pathExtension == "entry" {
-            guard let enc = try? Data(contentsOf: f), let data = open(enc),
-                  let item = try? JSONDecoder().decode(HistoryItem.self, from: data) else {
-                try? FileManager.default.removeItem(at: f) // unreadable (e.g. key lost) – useless anyway
+        for n in vault.names(ext: "entry") {
+            guard let data = vault.read(n), let item = try? JSONDecoder().decode(HistoryItem.self, from: data) else {
+                vault.remove(n) // unreadable (e.g. key lost) – useless anyway
                 continue
             }
             list.append(item)
@@ -83,20 +93,17 @@ final class HistoryStore {
     func save(_ item: HistoryItem, audio: Data? = nil) {
         var item = item
         if let audio {
-            write(audio, to: url(item.id, "audio"))
+            vault.write(audio, "\(item.id.uuidString).audio")
             item.hasAudio = true
         }
-        if let data = try? JSONEncoder().encode(item) { write(data, to: url(item.id, "entry")) }
+        if let data = try? JSONEncoder().encode(item) { vault.write(data, "\(item.id.uuidString).entry") }
         if let i = items.firstIndex(where: { $0.id == item.id }) { items[i] = item } else { items.insert(item, at: 0) }
     }
 
-    func audio(_ id: UUID) -> Data? {
-        guard let enc = try? Data(contentsOf: url(id, "audio")) else { return nil }
-        return open(enc)
-    }
+    func audio(_ id: UUID) -> Data? { vault.read("\(id.uuidString).audio") }
 
     func dropAudio(_ id: UUID) {
-        try? FileManager.default.removeItem(at: url(id, "audio"))
+        vault.remove("\(id.uuidString).audio")
         if let i = items.firstIndex(where: { $0.id == id }) {
             items[i].hasAudio = false
             save(items[i])
@@ -104,17 +111,13 @@ final class HistoryStore {
     }
 
     func delete(_ id: UUID) {
-        try? FileManager.default.removeItem(at: url(id, "entry"))
-        try? FileManager.default.removeItem(at: url(id, "audio"))
+        vault.remove("\(id.uuidString).entry")
+        vault.remove("\(id.uuidString).audio")
         items.removeAll { $0.id == id }
     }
 
     func clear() {
-        for i in items { delete(i.id) }
-        // Also remove leftovers that no longer decrypt.
-        for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] {
-            try? FileManager.default.removeItem(at: f)
-        }
+        vault.removeAll()
         items.removeAll()
     }
 

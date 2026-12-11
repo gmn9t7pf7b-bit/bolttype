@@ -11,6 +11,8 @@ enum Timing {
 
 enum Brand {
     static let name = "Riffex"
+    /// GitHub repository whose releases carry the updates (owner/name).
+    static let updateRepo = "gmn9t7pf7b-bit/riffex"
 }
 
 /// Apple-style design tokens: dark glass, SF Pro, one iridescent accent (like the Apple Intelligence glow).

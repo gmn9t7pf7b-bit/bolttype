@@ -28,7 +28,8 @@ final class AudioRecorder {
     private var pcm = Data()
     private var peak: Float = 0
     private let outFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
-    private let maxBytes = 16000 * 2 * 60 * 12 // 12 minutes, stays below the 25 MB API limit
+    /// 12 minutes for dictation (below the 25 MB API limit); meetings raise it.
+    var maxBytes = 16000 * 2 * 60 * 12
 
     var isRunning: Bool { engine != nil }
 
@@ -100,6 +101,11 @@ final class AudioRecorder {
         pcm = Data()
         lock.unlock()
         return Result(wav: Self.wav(pcm: data), seconds: Double(data.count) / 32000.0, peak: pk)
+    }
+
+    func peek(from offset: Int) -> Data {
+        lock.lock(); defer { lock.unlock() }
+        return offset < pcm.count ? pcm.subdata(in: offset..<pcm.count) : Data()
     }
 
     func cancel() {

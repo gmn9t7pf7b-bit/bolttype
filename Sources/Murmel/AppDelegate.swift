@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         setupHotkeys()
         startMCP()
+        Updater.shared.start(settings: settings)
 
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
             AVCaptureDevice.requestAccess(for: .audio) { _ in }
@@ -198,6 +199,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(it)
         }
         add(controller.isBusy ? "Diktat beenden" : "Diktat starten") { [weak self] in self?.controller.toggle() }
+        add("Meetings …") { MeetingWindowController.shared.show() }
+        add("Audiodatei in Text umwandeln …") { [weak self] in
+            let p = NSOpenPanel()
+            p.allowedContentTypes = [.audio]
+            NSApp.activate()
+            if p.runModal() == .OK, let u = p.url { self?.controller.transcribeFile(u) }
+        }
         menu.addItem(.separator())
         add(settings.orbVisibility == .always ? "Anzeige nur beim Diktieren zeigen" : "Anzeige immer zeigen") { [weak self] in
             guard let self else { return }
