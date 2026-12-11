@@ -47,3 +47,8 @@
   Smoke-Test App+MCP-Brücke); Artefakte Riffex-Windows/Riffex-macOS. Windows-App auf echtem PC noch nicht von Hand ausprobiert.
   Design-Feedback umgesetzt: beim Sprechen kein farbiger Glow-Ring/Halo mehr (nur graue Kugel + weiße Balken),
   „Eingefügt“ zeigt ein dezentes weißes Häkchen statt grünem (Mac `Orb.swift` + Windows `OrbWindow.cs`). Öffentlicher Name weiter offen.
+- 2026-12-11: Fenster-Vordergrund-Fix (Commit 1b4895c): Riffex öffnete sich hinter der Claude-App. Einstellungen jetzt über
+  `AppDelegate.bringToFront` (kurz `.floating` + `NSApp.activate()`, dann wieder `.normal`; `activate(ignoringOtherApps:)` wirkt ab macOS 14 nicht
+  mehr), Frage-Karte `KeyPanel.level = .statusBar` statt `.floating`; Windows: Einstellungen kurz `Topmost`. Gebaut, NICHT installiert
+  (parallele Modi-Session hatte unfertige Änderungen in der Arbeitskopie). Drei Beispiel-Modi für Jonas' Profil („Ins Spanische übersetzen“,
+  „Gesprochene Satzzeichen“, „Diktat aufräumen“) an die Modi-Session übergeben.
