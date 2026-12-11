@@ -174,6 +174,23 @@ internal sealed class AppHost : IDisposable
         _settings.Topmost = false;
     }
 
+    FeedbackWindow? _feedback;
+
+    /// <summary>Feedback-Fenster (Fehler / Neue Funktion / Sicherheit) – wie die Einstellungen kurz nach vorn holen.</summary>
+    public void OpenFeedback()
+    {
+        if (_feedback == null)
+        {
+            _feedback = new FeedbackWindow();
+            _feedback.Closed += (_, _) => _feedback = null;
+            _feedback.Show();
+        }
+        if (_feedback.WindowState == WindowState.Minimized) _feedback.WindowState = WindowState.Normal;
+        _feedback.Topmost = true;
+        _feedback.Activate();
+        _feedback.Topmost = false;
+    }
+
     Forms.ContextMenuStrip BuildMenu()
     {
         var m = new Forms.ContextMenuStrip();
@@ -191,6 +208,7 @@ internal sealed class AppHost : IDisposable
         m.Items.Add("Position zurücksetzen", null, (_, _) => _orb.ResetPosition());
         m.Items.Add(new Forms.ToolStripSeparator());
         m.Items.Add("Einstellungen …", null, (_, _) => OpenSettings("Allgemein"));
+        m.Items.Add("Feedback senden …", null, (_, _) => OpenFeedback());
         m.Items.Add($"{Brand.Name} beenden", null, (_, _) => _app.Shutdown());
         return m;
     }
