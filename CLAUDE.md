@@ -43,6 +43,7 @@
   Windows-Halte-Taste rechte Strg, Kürzel Strg+Alt+D, Enter fügt bei Kürzel-Aufnahme ein (LL-Hook schluckt Enter nur dann).
   STAND: Windows-Code geschrieben, aber noch NIE kompiliert/gelaufen – Push ins private Repo scheitert, weil `gh` den Scope `workflow`
   braucht (`gh auth refresh -h github.com -s workflow`, muss Jonas im Browser bestätigen). Danach CI-Lauf prüfen und Fehler beheben.
-- 2026-12-11 (später): Jonas hat `gh`-Scope `workflow` freigegeben → Push ins private Repo klappt, CI läuft.
+- 2026-12-11 (später): Jonas hat `gh`-Scope `workflow` freigegeben → Push ins private Repo klappt. CI grün (Mac + Windows: Build, 37 Tests, Installer,
+  Smoke-Test App+MCP-Brücke); Artefakte Riffex-Windows/Riffex-macOS. Windows-App auf echtem PC noch nicht von Hand ausprobiert.
   Design-Feedback umgesetzt: beim Sprechen kein farbiger Glow-Ring/Halo mehr (nur graue Kugel + weiße Balken),
   „Eingefügt“ zeigt ein dezentes weißes Häkchen statt grünem (Mac `Orb.swift` + Windows `OrbWindow.cs`). Öffentlicher Name weiter offen.
