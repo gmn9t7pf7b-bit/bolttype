@@ -62,3 +62,5 @@
 - 2026-12-11 nachmittags: Jonas' Zeit-Log: Erkennung ~0,2 s, Nachbearbeitung 1,6–2,6 s (= ganzer Lag). Gebaut, aber wegen parallelem
   Umbau der Sitzung „Murmeltool vs. Blitztext“ NICHT selbst committet (an sie übergeben): spekulative Nachbearbeitung schon beim Sprechen
   (bei 0,45 s Pause, DictationController `scheduleSpeculation`/`takeSpeculation`) + Standard-Textmodell gpt-5.4-nano (~1,1 s, gemessen).
+- 2026-12-11: Start-/Stopp-Töne: Jonas fand Tink/Pop „billig“ → eigener synthetisierter Glocken-Zweiklang (Start E5→H5 aufsteigend, Stopp absteigend,
+  sanfter Einsatz, leichte Schwebung, kurzer Raumhall), im Speicher erzeugt: Mac `Chimes.swift`, Windows `Sounds.cs` (gleiche Synthese). Commit b0a1ae5, installiert.
