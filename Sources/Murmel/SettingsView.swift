@@ -516,7 +516,7 @@ struct ClaudeTab: View {
     @ObservedObject var status: AppStatus
     @State private var copied = false
 
-    static var command: String { "claude mcp add --scope user \(Brand.name.lowercased()) -- /Applications/\(Brand.name).app/Contents/MacOS/murmel-mcp" }
+    static var command: String { "claude mcp add --scope user \(Brand.name.lowercased()) -- /Applications/\(Brand.name).app/Contents/MacOS/riffex-mcp" }
 
     var body: some View {
         Form {

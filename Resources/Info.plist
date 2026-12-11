@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>com.jojuworld.murmel</string>
-    <key>CFBundleName</key><string>Murmel</string>
-    <key>CFBundleDisplayName</key><string>Murmel</string>
-    <key>CFBundleExecutable</key><string>Murmel</string>
+    <key>CFBundleName</key><string>Riffex</string>
+    <key>CFBundleDisplayName</key><string>Riffex</string>
+    <key>CFBundleExecutable</key><string>Riffex</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0.0</string>
     <key>CFBundleVersion</key><string>1</string>
@@ -13,6 +13,6 @@
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSMicrophoneUsageDescription</key><string>Murmel nimmt deine Stimme auf, um sie in Text umzuwandeln.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Riffex nimmt deine Stimme auf, um sie in Text umzuwandeln.</string>
 </dict>
 </plist>

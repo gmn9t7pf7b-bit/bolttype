@@ -1,13 +1,15 @@
-# Murmel – Entwickler-Notizen
+# Riffex (früher Murmel) – Entwickler-Notizen
 
 - Swift Package, zwei Targets: `Murmel` (App, AppKit+SwiftUI, LSUIElement) und `murmel-mcp` (stdio⇄HTTP-Brücke für Claude Code).
-- Bundle-ID `com.jojuworld.murmel`, installiert nach `/Applications/Murmel.app`, Build: `./scripts/build.sh install`.
+- Seit 2026-12-11 heißt die App **Riffex** (`/Applications/Riffex.app`, MCP `riffex` → `mcp__riffex__ask_user_dictation`, Binary `riffex-mcp`).
+  Intern bewusst weiter „murmel“: Bundle-ID `com.jojuworld.murmel` (Mikrofon/Bedienungshilfen-Freigabe, Schlüsselbund, UserDefaults),
+  Ordner `~/Library/Application Support/Murmel` (MCP-Token), Swift-Targets/Ordner `Murmel` + `murmel-mcp`, Build: `./scripts/build.sh install`.
 - Dateien: `DictationController` (Zustandsmaschine, Fragen-Warteschlange), `Orb.swift` (Kugel-Fenster + Canvas-Animation),
   `QuestionPanel.swift` (Frage-Karte, nicht-aktivierendes Panel), `MCPServer.swift` (JSON-RPC über HTTP auf 127.0.0.1),
   `LiveTranscriber` (WebSocket-Live-Erkennung, drei Dialekte: ElevenLabs/OpenAI/Gemini), `PostProcessor` (Chat-Completions-Nachbearbeitung),
   `HotkeyManager` (Halte-Taste via NSEvent-Monitor, Umschalt-Kürzel via Carbon RegisterEventHotKey), `TextInserter` (AX-Fokusprüfung + ⌘V).
 - UI-Screenshots ohne Bildschirmfreigabe: `swift build && MURMEL_SNAPSHOT=/pfad .build/debug/Murmel` (nur Debug-Build).
-- Claude-Buddy-Hook (`~/.claude/settings.json`) matcht bisher nur `mcp__spokenly__ask_user_dictation` – für Murmel ggf. `mcp__murmel__ask_user_dictation` ergänzen.
+- Claude-Buddy-Hook (`~/.claude/settings.json`) matcht bisher nur `mcp__spokenly__ask_user_dictation` – für Murmel ggf. `mcp__riffex__ask_user_dictation` ergänzen.
 - Design-Tokens + gemeinsame Bausteine in `Design.swift` (`Brand.name` = Produktname an EINER Stelle, `Glass`, `WaveformBars`, `KeyCap`, `AppMark`).
 - Swift-Sprachmodus 5 (tools-version 5.9), damit Concurrency-Checks nicht blockieren.
 
@@ -22,3 +24,4 @@
   NICHT geprüft: echtes Diktat (keine Keys hinterlegt) – Protokolle nach Doku (ElevenLabs AsyncAPI, OpenAI Realtime-Guide, Gemini Live-Doku).
   Offen: Keys (ElevenLabs + OpenAI) eintragen, Sprachtest; Keyterms für ElevenLabs-Live fehlen (Array-Kodierung undokumentiert).
   Neuer Name gesucht – Pokémon-Vorschläge gemacht (Favorit Plaudagei).
+- 2026-12-11: umbenannt in **Riffex** (Jonas' Wahl aus Pokémon-Vorschlägen). Alte Murmel.app entfernt, MCP-Eintrag `murmel` → `riffex` umgestellt und getestet (Connected, tools/list).

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Single place for the product name, so renaming the app is one edit.
 enum Brand {
-    static let name = "Murmel"
+    static let name = "Riffex"
 }
 
 /// Apple-style design tokens: dark glass, SF Pro, one iridescent accent (like the Apple Intelligence glow).
