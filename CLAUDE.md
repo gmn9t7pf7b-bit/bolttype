@@ -59,3 +59,6 @@
   Jetzt: ≤ 5 Wörter ohne Füllwort/Wiederholung → keine Nachbearbeitung (`PostProcessor.canSkip`/`CanSkip`), Verbindung zum Textmodell
   wird beim Aufnahmestart vorgewärmt (GET /models, nur Mac), Zeit-Log in Konsole.app (Subsystem com.jojuworld.murmel, Kategorie timing).
   CI grün (42 Tests).
+- 2026-12-11 nachmittags: Jonas' Zeit-Log: Erkennung ~0,2 s, Nachbearbeitung 1,6–2,6 s (= ganzer Lag). Gebaut, aber wegen parallelem
+  Umbau der Sitzung „Murmeltool vs. Blitztext“ NICHT selbst committet (an sie übergeben): spekulative Nachbearbeitung schon beim Sprechen
+  (bei 0,45 s Pause, DictationController `scheduleSpeculation`/`takeSpeculation`) + Standard-Textmodell gpt-5.4-nano (~1,1 s, gemessen).
