@@ -24,7 +24,7 @@ internal static class TextInserter
         ControlType.Header, ControlType.HeaderItem, ControlType.SplitButton, ControlType.ToolBar,
     };
 
-    public static async Task<InsertResult> InsertAsync(string text, bool restoreClipboard)
+    public static async Task<InsertResult> InsertAsync(string text, bool restoreClipboard, bool pressReturn = false)
     {
         // UI Automation can hang on unresponsive apps: ask on a worker thread, give up after 400 ms.
         var query = Task.Run(FocusState);
@@ -39,12 +39,14 @@ internal static class TextInserter
                 // Can't tell (e.g. terminals, some Electron apps): paste anyway and leave the text in the clipboard.
                 SetClipboard(text, transient: false);
                 await SendPasteAsync();
+                if (pressReturn) await SendReturnAsync();
                 return InsertResult.Pasted;
             default:
                 var saved = restoreClipboard ? Snapshot() : null;
                 SetClipboard(text, transient: restoreClipboard);
                 var ours = Native.GetClipboardSequenceNumber();
                 await SendPasteAsync();
+                if (pressReturn) await SendReturnAsync();
                 if (saved != null)
                 {
                     await Task.Delay(800);
@@ -111,6 +113,15 @@ internal static class TextInserter
             return copy.GetFormats().Length > 0 ? copy : null;
         }
         catch (Exception) { return null; }
+    }
+
+    /// <summary>Enter a moment after Ctrl+V, so the app has inserted the text first. Injected → our own hook ignores it.</summary>
+    static async Task SendReturnAsync()
+    {
+        await Task.Delay(120);
+        const ushort VK_RETURN = 0x0D;
+        var inputs = new[] { Key(VK_RETURN, false), Key(VK_RETURN, true) };
+        Native.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Native.INPUT>());
     }
 
     static async Task SendPasteAsync()

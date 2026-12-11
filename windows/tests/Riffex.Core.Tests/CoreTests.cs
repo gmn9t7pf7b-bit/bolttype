@@ -70,6 +70,14 @@ public class TranscriberTests
 
 public class PostProcessorTests
 {
+    [Theory]
+    [InlineData("Danke, passt.", true)]
+    [InlineData("Ja klar", true)]
+    [InlineData("äh ja klar", false)]
+    [InlineData("ich ich komme", false)]
+    [InlineData("Das ist ein etwas längerer Satz hier", false)]
+    public void CanSkip_only_short_clean_text(string text, bool skip) => Assert.Equal(skip, PostProcessor.CanSkip(text));
+
     [Fact]
     public void Accept_rejects_answers_instead_of_cleanups()
     {

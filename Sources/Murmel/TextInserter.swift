@@ -15,7 +15,7 @@ enum TextInserter {
         "AXRow", "AXCell", "AXWebArea", "AXStaticText", "AXLink", "AXTabGroup", "AXPopUpButton",
     ]
 
-    static func insert(_ text: String, restoreClipboard: Bool) -> InsertResult {
+    static func insert(_ text: String, restoreClipboard: Bool, pressReturn: Bool = false) -> InsertResult {
         let pb = NSPasteboard.general
         guard AXIsProcessTrusted() else {
             write(text, to: pb, transient: false)
@@ -29,12 +29,14 @@ enum TextInserter {
             // Can't tell (some Electron apps): paste anyway and leave the text in the clipboard as a fallback.
             write(text, to: pb, transient: false)
             sendPaste()
+            if pressReturn { sendReturnSoon() }
             return .pasted
         case .editable:
             let saved = restoreClipboard ? snapshot(pb) : nil
             write(text, to: pb, transient: restoreClipboard)
             let ourChange = pb.changeCount
             sendPaste()
+            if pressReturn { sendReturnSoon() }
             if let saved {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                     guard pb.changeCount == ourChange else { return }
@@ -92,6 +94,16 @@ enum TextInserter {
             let copy = NSPasteboardItem()
             for t in old.types { if let data = old.data(forType: t) { copy.setData(data, forType: t) } }
             return copy
+        }
+    }
+
+    /// Return a moment after ⌘V, so the app has inserted the text before it gets the Return.
+    private static func sendReturnSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            let src = CGEventSource(stateID: .combinedSessionState)
+            let key: CGKeyCode = 36 // kVK_Return
+            CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true)?.post(tap: .cghidEventTap)
+            CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false)?.post(tap: .cghidEventTap)
         }
     }
 

@@ -24,6 +24,26 @@ enum PostProcessor {
     Gib ausschließlich den bereinigten Text zurück, ohne Einleitung und ohne Anführungszeichen.
     """
 
+    /// Very short, clean dictations (a few words, no filler) don't need a round trip to a text model – saves ~1 s.
+    static func canSkip(_ text: String) -> Bool {
+        let words = text.split(whereSeparator: { $0.isWhitespace })
+        guard words.count <= 5 else { return false }
+        let fillers: Set<String> = ["äh", "ähm", "öhm", "hm", "hmm", "mhm", "also", "halt", "quasi", "sozusagen", "nein", "uh"]
+        let lower = words.map { $0.lowercased().trimmingCharacters(in: .punctuationCharacters) }
+        if lower.contains(where: { fillers.contains($0) }) { return false }
+        // Stutter/repetition („ich ich“) still goes to the model.
+        return zip(lower, lower.dropFirst()).allSatisfy { $0 != $1 }
+    }
+
+    /// Opens the HTTPS connection to the text model while the user is still speaking, so the clean-up
+    /// request after speaking doesn't pay for DNS/TLS. Sends nothing but a model-list request.
+    static func prewarm(config: Config) {
+        guard !config.apiKey.isEmpty, let url = Transcriber.validatedURL(config.baseURL, path: "/models") else { return }
+        var req = URLRequest(url: url, timeoutInterval: 5)
+        req.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
+        URLSession.shared.dataTask(with: req) { _, _, _ in }.resume()
+    }
+
     static func process(_ text: String, config: Config) async throws -> String {
         guard !config.apiKey.isEmpty else { throw TranscriptionError.noKey }
         guard Transcriber.isSafeModel(config.model) else { throw TranscriptionError.badModel }

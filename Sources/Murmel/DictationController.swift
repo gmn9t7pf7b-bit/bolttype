@@ -99,7 +99,20 @@ final class DictationController: ObservableObject {
 
     func toggle() {
         if session != nil { submitQuestion(); return }
-        if mode == .toggle || (mode == .hold && holdVisible) { finishDictation(); return }
+        if mode == .toggle { finishDictation(); return }
+        // The hold key is part of the shortcut (e.g. right ⌘ + L while right ⌘ is the hold key): the hold
+        // recording already started on the modifier – turn it into a toggle recording instead of dropping the shortcut.
+        // Carbon hot keys swallow the key, so `holdInterrupted` never fires in this case.
+        if mode == .hold {
+            holdTask?.cancel()
+            mode = .toggle
+            if !holdVisible {
+                holdVisible = true
+                setPhase(.recording)
+                playStart()
+            }
+            return
+        }
         guard mode == nil, phase != .transcribing else { return }
         if beginRecording(.toggle) {
             setPhase(.recording)
@@ -107,8 +120,9 @@ final class DictationController: ObservableObject {
         }
     }
 
+    /// Return during a shortcut dictation: finish, insert – and pass the Return on to the app (e.g. send in Claude).
     func returnPressed() {
-        if mode == .toggle { finishDictation() }
+        if mode == .toggle { finishDictation(pressReturn: true) }
     }
 
     func escape() {
@@ -138,6 +152,7 @@ final class DictationController: ObservableObject {
             return false
         }
         startLive()
+        if settings.postEnabled { PostProcessor.prewarm(config: postConfig()) }
         do {
             try recorder.start()
         } catch {
@@ -190,7 +205,7 @@ final class DictationController: ObservableObject {
         if phase == .recording { setPhase(.idle) }
     }
 
-    private func finishDictation() {
+    private func finishDictation(pressReturn: Bool = false) {
         guard let m = mode, m != .question else { return }
         mode = nil
         level = 0
@@ -203,10 +218,12 @@ final class DictationController: ObservableObject {
             return
         }
         setPhase(.transcribing)
+        let started = Date()
         Task { @MainActor in
             do {
                 let result = try await self.recognize(r, live: l)
-                self.deliver(result)
+                self.deliver(result, pressReturn: pressReturn)
+                Timing.log("Diktat fertig nach \(Int(Date().timeIntervalSince(started) * 1000)) ms")
             } catch {
                 self.flash(.error(error.localizedDescription), seconds: 5)
             }
@@ -221,6 +238,7 @@ final class DictationController: ObservableObject {
     /// Live result (or file upload as fallback), then optional clean-up by a text model.
     private func recognize(_ r: AudioRecorder.Result, live l: LiveTranscriber?) async throws -> Recognized {
         var raw: String
+        let t0 = Date()
         if let l {
             do {
                 raw = try await l.finish()
@@ -231,22 +249,26 @@ final class DictationController: ObservableObject {
             raw = try await Transcriber.transcribe(r.wav, config: transcriptionConfig(fallback: settings.useLive))
         }
         raw = Transcriber.clean(raw)
-        guard settings.postEnabled, raw.count >= 3 else { return Recognized(text: raw, postError: nil) }
+        Timing.log("Erkennung: \(Int(Date().timeIntervalSince(t0) * 1000)) ms")
+        guard settings.postEnabled, raw.count >= 3, !PostProcessor.canSkip(raw) else { return Recognized(text: raw, postError: nil) }
         do {
-            return Recognized(text: try await PostProcessor.process(raw, config: postConfig()), postError: nil)
+            let t1 = Date()
+            let out = try await PostProcessor.process(raw, config: postConfig())
+            Timing.log("Nachbearbeitung: \(Int(Date().timeIntervalSince(t1) * 1000)) ms")
+            return Recognized(text: out, postError: nil)
         } catch {
             return Recognized(text: raw, postError: error.localizedDescription)
         }
     }
 
-    private func deliver(_ result: Recognized) {
+    private func deliver(_ result: Recognized, pressReturn: Bool = false) {
         let text = result.text
         guard !text.isEmpty else {
             flash(.error("Nichts erkannt"), seconds: 1.5)
             return
         }
         remember(text)
-        let how = TextInserter.insert(text, restoreClipboard: settings.restoreClipboard)
+        let how = TextInserter.insert(text, restoreClipboard: settings.restoreClipboard, pressReturn: pressReturn)
         if let e = result.postError {
             flash(.error("Unbearbeitet eingefügt – Nachbearbeitung: \(e)"), seconds: 4)
             return

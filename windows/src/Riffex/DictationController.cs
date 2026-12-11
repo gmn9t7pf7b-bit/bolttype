@@ -127,9 +127,10 @@ internal sealed class DictationController
         if (BeginRecording(Mode.Toggle)) { SetPhase(new Phase(PhaseKind.Recording)); PlayStart(); }
     }
 
+    /// <summary>Enter during a shortcut dictation: finish, insert – and pass the Enter on to the app (e.g. send).</summary>
     public void ReturnPressed()
     {
-        if (_mode == Mode.Toggle) FinishDictation();
+        if (_mode == Mode.Toggle) FinishDictation(pressReturn: true);
     }
 
     public void Escape()
@@ -202,7 +203,7 @@ internal sealed class DictationController
         Changed?.Invoke();
     }
 
-    async void FinishDictation()
+    async void FinishDictation(bool pressReturn = false)
     {
         if (_mode is null or Mode.Question) return;
         SetMode(null);
@@ -221,7 +222,7 @@ internal sealed class DictationController
         try
         {
             var result = await Recognize(r, l);
-            await Deliver(result);
+            await Deliver(result, pressReturn);
         }
         catch (Exception e)
         {
@@ -246,16 +247,16 @@ internal sealed class DictationController
             raw = await Transcriber.TranscribeAsync(r.Wav, TranscriptionConfig(fallback: _s.UseLive));
         }
         raw = Transcriber.Clean(raw);
-        if (!_s.PostEnabled || raw.Length < 3) return new Recognized(raw, null);
+        if (!_s.PostEnabled || raw.Length < 3 || PostProcessor.CanSkip(raw)) return new Recognized(raw, null);
         try { return new Recognized(await PostProcessor.ProcessAsync(raw, PostConfig()), null); }
         catch (Exception e) { return new Recognized(raw, e is TranscriptionException ? e.Message : "Fehler"); }
     }
 
-    async Task Deliver(Recognized result)
+    async Task Deliver(Recognized result, bool pressReturn = false)
     {
         if (result.Text.Length == 0) { Flash(Phase.Error("Nichts erkannt"), 1.5); return; }
         Remember(result.Text);
-        var how = await TextInserter.InsertAsync(result.Text, _s.RestoreClipboard);
+        var how = await TextInserter.InsertAsync(result.Text, _s.RestoreClipboard, pressReturn);
         if (result.PostError != null) { Flash(Phase.Error("Unbearbeitet eingefügt – Nachbearbeitung: " + result.PostError), 4); return; }
         Flash(how == InsertResult.Pasted ? new Phase(PhaseKind.Inserted) : new Phase(PhaseKind.Clipboard), how == InsertResult.Pasted ? 0.9 : 2.4);
     }

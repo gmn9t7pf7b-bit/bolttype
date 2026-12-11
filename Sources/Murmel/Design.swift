@@ -1,7 +1,14 @@
 import AppKit
+import os
 import SwiftUI
 
 /// Single place for the product name, so renaming the app is one edit.
+/// Latency log (Konsole.app → Prozess „Riffex“, Kategorie „timing“). Only durations, never text.
+enum Timing {
+    private static let logger = Logger(subsystem: "com.jojuworld.murmel", category: "timing")
+    static func log(_ s: String) { logger.info("\(s, privacy: .public)") }
+}
+
 enum Brand {
     static let name = "Riffex"
 }

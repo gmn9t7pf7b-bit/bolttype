@@ -23,8 +23,22 @@ struct IndicatorView: View {
     var body: some View {
         let d = CGFloat(settings.orbSize)
         let phase = controller.phase
+        let level = CGFloat(controller.level)
 
         ZStack {
+            if phase == .recording {
+                // Iridescent halo that breathes with the voice (no hard ring around the orb – Jonas: „nicht edel“).
+                TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in
+                    let rot = tl.date.timeIntervalSinceReferenceDate * 90
+                    Circle()
+                        .fill(DS.glowGradient(rotation: rot))
+                        .frame(width: d * (1.15 + level * 0.45), height: d * (1.15 + level * 0.45))
+                        .blur(radius: d * 0.22)
+                        .opacity(0.35 + Double(level) * 0.55)
+                }
+                .transition(.opacity)
+            }
+
             anchored(content(phase, d: d)
                 .padding(.horizontal, isPill(phase) ? d * 0.34 : 0)
                 .frame(minWidth: d, minHeight: d, maxHeight: d)

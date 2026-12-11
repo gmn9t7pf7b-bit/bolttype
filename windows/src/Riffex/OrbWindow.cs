@@ -213,7 +213,7 @@ internal sealed class OrbWindow : Window
 
         Opacity = p.Kind == PhaseKind.Idle ? _s.IdleOpacity : 1;
         _ring.Visibility = Visibility.Collapsed; // kein farbiger Ring mehr (wirkte nicht edel)
-        _halo.Visibility = Visibility.Collapsed;
+        _halo.Visibility = p.Kind == PhaseKind.Recording ? Visibility.Visible : Visibility.Collapsed;
         if (_shown == p.Kind && _shownMsg == p.Message) return;
         _shown = p.Kind; _shownMsg = p.Message;
 
