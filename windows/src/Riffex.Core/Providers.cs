@@ -1,8 +1,6 @@
 namespace Riffex.Core;
 
-public enum Provider { ElevenLabs, OpenAI, Gemini, Groq, Custom }
-
-public enum SttMode { Live, Batch }
+public enum Provider { ElevenLabs, OpenAI, Gemini, Groq, Custom, Local }
 
 public static class ProviderInfo
 {
@@ -14,6 +12,7 @@ public static class ProviderInfo
         Provider.OpenAI => "OpenAI",
         Provider.Gemini => "Google Gemini",
         Provider.Groq => "Groq",
+        Provider.Local => "Auf dem Gerät (offline, kostenlos)",
         _ => "Eigener Endpunkt (OpenAI-kompatibel)",
     };
 
@@ -33,18 +32,22 @@ public static class ProviderInfo
         Provider.OpenAI => new[] { "gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe", "whisper-1" },
         Provider.Gemini => new[] { "gemini-3.5-flash-lite", "gemini-4-hydrogen" },
         Provider.Groq => new[] { "whisper-large-v3-turbo", "whisper-large-v3" },
+        Provider.Local => new[] { LocalModel.Id },
         _ => Array.Empty<string>(),
     };
 
     /// <summary>Text models for post-processing – null = provider has no text models.</summary>
     public static string[]? TextModels(this Provider p) => p switch
     {
-        Provider.ElevenLabs => null,
-        Provider.OpenAI => new[] { "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol" },
+        Provider.ElevenLabs or Provider.Local => null,
+        Provider.OpenAI => new[] { "gpt-5.4-nano", "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol" },
         Provider.Gemini => new[] { "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.6-flash" },
         Provider.Groq => new[] { "llama-3.3-70b-versatile" },
         _ => Array.Empty<string>(),
     };
+
+    /// <summary>On-device recognition needs no key.</summary>
+    public static bool NeedsKey(this Provider p) => p != Provider.Local;
 
     public static bool SupportsLive(this Provider p) => p.LiveModels().Length > 0;
     public static bool SupportsText(this Provider p) => p.TextModels() != null;
@@ -68,9 +71,22 @@ public static class ProviderInfo
         Provider.OpenAI => "platform.openai.com → API keys",
         Provider.Gemini => "aistudio.google.com → Get API key",
         Provider.Groq => "console.groq.com → API Keys",
+        Provider.Local => "Kein Key nötig",
         _ => "Key deines Endpunkts",
     };
 
     /// <summary>Same account names as the Mac keychain (apikey.&lt;anbieter&gt;).</summary>
     public static string KeyAccount(this Provider p) => "apikey." + p.ToString().ToLowerInvariant();
+}
+
+/// <summary>The downloadable on-device model (NVIDIA Parakeet TDT 0.6B v3, int8, via sherpa-onnx – 25 European languages incl. German).</summary>
+public static class LocalModel
+{
+    public const string Id = "parakeet-tdt-0.6b-v3";
+    public const string Folder = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
+    public const string Url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2";
+    /// <summary>Pinned: the download is only unpacked if it matches exactly.</summary>
+    public const string Sha256 = "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9";
+    public const long Size = 487_211_443;
+    public static readonly string[] Files = { "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt" };
 }

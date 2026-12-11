@@ -45,8 +45,13 @@ public static class Transcriber
         !string.IsNullOrEmpty(m) && m.Length <= 100 && !m.Contains("..") &&
         m.All(c => c < 128 && (char.IsLetterOrDigit(c) || "-_.:/".Contains(c)));
 
+    /// <summary>On-device engine (set by the Windows app; takes WAV + language).</summary>
+    public static Func<byte[], string, CancellationToken, Task<string>>? LocalEngine { get; set; }
+
     public static async Task<string> TranscribeAsync(byte[] wav, TranscriptionConfig c, CancellationToken ct = default)
     {
+        if (c.Provider == Provider.Local)
+            return LocalEngine is { } local ? Clean(await local(wav, c.Language, ct)) : throw new TranscriptionException("Erkennung auf dem Gerät ist nicht installiert (Einstellungen → Erkennung).");
         if (string.IsNullOrEmpty(c.ApiKey)) throw TranscriptionException.NoKey();
         if (!IsSafeModel(c.Model)) throw TranscriptionException.BadModel();
         return c.Provider switch

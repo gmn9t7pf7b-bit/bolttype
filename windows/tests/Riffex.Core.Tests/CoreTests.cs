@@ -124,18 +124,33 @@ public class SettingsTests
     {
         var dir = Directory.CreateTempSubdirectory();
         var path = Path.Combine(dir.FullName, "settings.json");
-        var s = new AppSettings { SttMode = SttMode.Live, Provider = Provider.Groq, Model = "x", OrbSize = 500, McpPort = 5 };
+        var s = new AppSettings { Provider = Provider.Groq, Model = "x", OrbSize = 500, McpPort = 5 };
         s.Normalize();
-        Assert.Equal(Provider.ElevenLabs, s.Provider);   // Groq can't stream
-        Assert.Equal("scribe_v3_live", s.Model);
+        Assert.Equal("whisper-large-v3-turbo", s.Model); // unknown model → first of the provider
+        Assert.False(s.UseLive);
         Assert.Equal(72, s.OrbSize);
         Assert.Equal(51190, s.McpPort);
         s.Save(path);
         var t = AppSettings.Load(path);
         Assert.Equal(s.Provider, t.Provider);
+        Assert.Equal(4, t.Modes.Count);
         Assert.DoesNotContain("apikey", File.ReadAllText(path), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("PostEnabled", File.ReadAllText(path));
         File.WriteAllText(path, "{kaputt");
-        Assert.Equal(SttMode.Live, AppSettings.Load(path).SttMode);
+        Assert.Equal(HistoryRetention.Day1, AppSettings.Load(path).Retention);
+    }
+
+    [Fact]
+    public void Migrates_old_post_processing()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(dir.FullName, "settings.json");
+        File.WriteAllText(path, "{\"PostEnabled\": false, \"PostPrompt\": \"Mach es kurz.\"}");
+        var s = AppSettings.Load(path);
+        Assert.Equal("exact", s.DefaultModeId);
+        Assert.Equal("Mach es kurz.", s.Mode("clean")!.Prompt);
+        Assert.Null(s.PostEnabled);
+        Assert.True(new AppSettings { Model = "scribe_v3_live" }.UseLive);
     }
 }
 

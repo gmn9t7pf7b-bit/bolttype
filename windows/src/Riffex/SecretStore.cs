@@ -61,5 +61,5 @@ internal static class SecretStore
         }
     }
 
-    public static bool Has(Provider p) => !string.IsNullOrEmpty(Get(p.KeyAccount()));
+    public static bool Has(Provider p) => !p.NeedsKey() || !string.IsNullOrEmpty(Get(p.KeyAccount()));
 }

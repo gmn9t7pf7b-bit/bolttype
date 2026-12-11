@@ -4,7 +4,7 @@ namespace Riffex.Core;
 public static class Brand
 {
     public const string Name = "Riffex";
-    public const string Version = "1.1.0";
+    public const string Version = "1.2.0";
     /// <summary>Lowercase id: MCP server name, settings folder, credential prefix.</summary>
     public const string Id = "riffex";
 }

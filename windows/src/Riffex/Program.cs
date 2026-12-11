@@ -43,6 +43,14 @@ internal static class Program
         // Only our own files – never a recursive delete (the data dir can be redirected via RIFFEX_DATA_DIR).
         foreach (var f in new[] { Paths.SettingsFile, Paths.McpConfigFile })
             try { System.IO.File.Delete(f); } catch (Exception) { }
+        // Encrypted history + meetings (only our own files) and the on-device model.
+        foreach (var folder in new[] { "History", "Meetings" })
+        {
+            var v = DpapiProtector.Vault(folder);
+            v.RemoveAll();
+            try { System.IO.Directory.Delete(v.Dir, recursive: false); } catch (Exception) { }
+        }
+        LocalRecognizer.Uninstall();
         try { System.IO.Directory.Delete(Paths.DataDir, recursive: false); } catch (Exception) { }
         return 0;
     }
@@ -68,6 +76,9 @@ internal sealed class AppHost : IDisposable
     McpServer? _mcp;
     string _mcpStatus = "startet …";
     SettingsWindow? _settings;
+    MeetingController _meetings = null!;
+    MeetingWindow? _meetingWindow;
+    Updater _updater = null!;
     readonly EventWaitHandle _openSignal = new(false, EventResetMode.AutoReset, @"Local\Riffex.OpenSettings");
     readonly CancellationTokenSource _cts = new();
 
@@ -76,7 +87,11 @@ internal sealed class AppHost : IDisposable
     public void Start()
     {
         var ui = _app.Dispatcher;
+        LocalRecognizer.Register();
+        if (_s.Provider == Provider.Local && LocalRecognizer.IsInstalled) LocalRecognizer.Prewarm();
         _c = new DictationController(_s, ui);
+        _meetings = new MeetingController(_s, ui);
+        _updater = new Updater(_s, SaveSettings);
         _orb = new OrbWindow(_c, _s, SaveSettings) { MenuProvider = BuildMenu };
         _questions = new QuestionWindow(_c, _orb);
         _tray = new TrayIcon(BuildMenu, () => _c.Toggle());
@@ -86,12 +101,14 @@ internal sealed class AppHost : IDisposable
         _hotkeys.HoldUp += _c.HoldUp;
         _hotkeys.HoldInterrupted += _c.HoldInterrupted;
         _hotkeys.Toggle += _c.Toggle;
+        _hotkeys.ModeToggle += id => _c.Toggle(id);
         _hotkeys.Escape += _c.Escape;
         _hotkeys.Return += _c.ReturnPressed;
         _c.ReturnCaptureChanged = on => _hotkeys.CaptureReturn = on;
         _hotkeys.Install();
         ApplyHotkeys();
         StartMcp();
+        _updater.Start();
 
         // Second launch → open settings.
         Task.Run(() =>
@@ -127,6 +144,8 @@ internal sealed class AppHost : IDisposable
         _hotkeys.HoldVk = HotkeyManager.VkFor(_s.HoldKey);
         if (!_hotkeys.RegisterToggle(_s.ToggleHotkey) && _s.ToggleHotkey != null)
             Notify($"Kürzel {_s.ToggleHotkey.Display} ist schon von einem anderen Programm belegt – bitte in den Einstellungen ändern.");
+        var failed = _hotkeys.RegisterModes(_s.Modes);
+        if (failed.Count > 0) Notify("Schon belegt: " + string.Join(", ", failed) + " – bitte unter „Modi“ ändern.");
     }
 
     void StartMcp()
@@ -162,7 +181,7 @@ internal sealed class AppHost : IDisposable
     {
         if (_settings == null)
         {
-            _settings = new SettingsWindow(_s, _c, OnSettingsChanged, () => _mcpStatus, page);
+            _settings = new SettingsWindow(_s, _c, OnSettingsChanged, () => _mcpStatus, _updater, OpenMeetings, page);
             _settings.Closed += (_, _) => _settings = null;
             _settings.Show();
         }
@@ -172,6 +191,20 @@ internal sealed class AppHost : IDisposable
         _settings.Topmost = true;
         _settings.Activate();
         _settings.Topmost = false;
+    }
+
+    public void OpenMeetings()
+    {
+        if (_meetingWindow == null)
+        {
+            _meetingWindow = new MeetingWindow(_meetings, _s, SaveSettings);
+            _meetingWindow.Closed += (_, _) => _meetingWindow = null;
+            _meetingWindow.Show();
+        }
+        if (_meetingWindow.WindowState == WindowState.Minimized) _meetingWindow.WindowState = WindowState.Normal;
+        _meetingWindow.Topmost = true;
+        _meetingWindow.Activate();
+        _meetingWindow.Topmost = false;
     }
 
     FeedbackWindow? _feedback;
@@ -206,6 +239,13 @@ internal sealed class AppHost : IDisposable
         vis.Click += (_, _) => { _s.OrbVisibility = _s.OrbVisibility == OrbVisibility.Always ? OrbVisibility.Active : OrbVisibility.Always; OnSettingsChanged(); _orb.Refresh(); };
         m.Items.Add(vis);
         m.Items.Add("Position zurücksetzen", null, (_, _) => _orb.ResetPosition());
+        m.Items.Add(new Forms.ToolStripSeparator());
+        m.Items.Add("Meetings …", null, (_, _) => OpenMeetings());
+        m.Items.Add("Audiodatei in Text umwandeln …", null, (_, _) =>
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Audio|*.mp3;*.m4a;*.wav;*.wma;*.aac;*.ogg;*.opus;*.flac;*.mp4|Alle Dateien|*.*" };
+            if (dlg.ShowDialog() == true) _c.TranscribeFile(dlg.FileName);
+        });
         m.Items.Add(new Forms.ToolStripSeparator());
         m.Items.Add("Einstellungen …", null, (_, _) => OpenSettings("Allgemein"));
         m.Items.Add("Feedback senden …", null, (_, _) => OpenFeedback());

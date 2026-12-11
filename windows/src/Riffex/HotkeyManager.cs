@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -13,6 +14,9 @@ namespace Riffex;
 internal sealed class HotkeyManager : IDisposable
 {
     public event Action? HoldDown, HoldUp, HoldInterrupted, Toggle, Escape, Return;
+    /// <summary>A mode's own shortcut (mode id).</summary>
+    public event Action<string>? ModeToggle;
+    readonly Dictionary<int, string> _modeIds = new();
 
     /// <summary>Virtual key of the hold key; 0 = off.</summary>
     public int HoldVk { get => _holdVk; set { _holdVk = value; _holdIsDown = false; } }
@@ -106,9 +110,28 @@ internal sealed class HotkeyManager : IDisposable
         return _toggleRegistered;
     }
 
+    /// <summary>Registers the shortcuts of the modes; returns the names of those another program already owns.</summary>
+    public List<string> RegisterModes(IEnumerable<DictationMode> modes)
+    {
+        var failed = new List<string>();
+        if (_msgWindow == null) return failed;
+        foreach (var id in _modeIds.Keys) Native.UnregisterHotKey(_msgWindow.Handle, id);
+        _modeIds.Clear();
+        var next = ToggleId + 1;
+        foreach (var m in modes)
+        {
+            if (m.Hotkey is not { } hk) continue;
+            var id = next++;
+            if (Native.RegisterHotKey(_msgWindow.Handle, id, hk.Modifiers | Native.MOD_NOREPEAT, hk.VirtualKey)) _modeIds[id] = m.Id;
+            else failed.Add($"{m.Name} ({hk.Display})");
+        }
+        return failed;
+    }
+
     IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == Native.WM_HOTKEY && wParam.ToInt32() == ToggleId) { handled = true; Toggle?.Invoke(); }
+        else if (msg == Native.WM_HOTKEY && _modeIds.TryGetValue(wParam.ToInt32(), out var mode)) { handled = true; ModeToggle?.Invoke(mode); }
         return IntPtr.Zero;
     }
 
@@ -118,6 +141,7 @@ internal sealed class HotkeyManager : IDisposable
         if (_msgWindow != null)
         {
             if (_toggleRegistered) Native.UnregisterHotKey(_msgWindow.Handle, ToggleId);
+            foreach (var id in _modeIds.Keys) Native.UnregisterHotKey(_msgWindow.Handle, id);
             _msgWindow.Dispose();
             _msgWindow = null;
         }

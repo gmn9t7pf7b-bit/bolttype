@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-$version = '1.1.0'
+$version = '1.2.0'
 
 dotnet test tests/Riffex.Core.Tests -c Release
 if ($LASTEXITCODE) { throw 'Tests fehlgeschlagen' }

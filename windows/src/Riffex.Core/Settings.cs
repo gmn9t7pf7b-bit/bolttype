@@ -17,13 +17,26 @@ public sealed record HotkeySpec(uint Modifiers, uint VirtualKey, string Display)
 /// </summary>
 public sealed class AppSettings
 {
-    public SttMode SttMode { get; set; } = SttMode.Live;
     public Provider Provider { get; set; } = Provider.ElevenLabs;
     public string Model { get; set; } = "scribe_v3_live";
-    public bool PostEnabled { get; set; } = true;
+    /// <summary>Writing modes (each with its own prompt and optional shortcut); the default one is used by hold key + main shortcut.</summary>
+    public List<DictationMode> Modes { get; set; } = DictationMode.Defaults();
+    public string DefaultModeId { get; set; } = "clean";
     public Provider PostProvider { get; set; } = Provider.OpenAI;
-    public string PostModel { get; set; } = "gpt-6-luna";
-    public string PostPrompt { get; set; } = PostProcessor.DefaultPrompt;
+    public string PostModel { get; set; } = "gpt-5.4-nano";
+    /// <summary>Old settings (before modes) – read once, migrated, never written again.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? PostEnabled { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? PostPrompt { get; set; }
+    public List<Replacement> Replacements { get; set; } = new();
+    public bool TimesAsDigits { get; set; } = true;
+    public Spelling Spelling { get; set; } =
+        System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName is "CH" or "LI" ? Spelling.Swiss : Spelling.Standard;
+    public HistoryRetention Retention { get; set; } = HistoryRetention.Day1;
+    public bool KeepAudio { get; set; } = true;
+    public bool SpeakQuestions { get; set; }
+    public bool MuteWhileRecording { get; set; }
+    public bool CheckUpdates { get; set; } = true;
+    public bool MeetingSummary { get; set; } = true;
     public string CustomBaseUrl { get; set; } = "";
     public string Language { get; set; } = "de";
     public string Vocabulary { get; set; } = "";
@@ -41,16 +54,28 @@ public sealed class AppSettings
     public bool SetupDone { get; set; }
 
     [JsonIgnore] public string BaseUrl => Provider.OpenAIBase(CustomBaseUrl);
-    [JsonIgnore] public string[] SttModels => SttMode == SttMode.Live ? Provider.LiveModels() : Provider.BatchModels();
-    /// <summary>Live only where the chosen provider can stream.</summary>
-    [JsonIgnore] public bool UseLive => SttMode == SttMode.Live && Provider.SupportsLive();
+    /// <summary>Live = the chosen model is a streaming model (the model decides, no separate switch).</summary>
+    [JsonIgnore] public bool UseLive => Provider.LiveModels().Contains(Model);
+    [JsonIgnore] public DictationMode DefaultMode => Mode(DefaultModeId) ?? Modes.FirstOrDefault() ?? DictationMode.Defaults()[1];
+    public DictationMode? Mode(string? id) => id == null ? null : Modes.FirstOrDefault(m => m.Id == id);
+    [JsonIgnore] public TextRules.Config TextRules => new(Replacements, TimesAsDigits, Spelling);
 
     /// <summary>Keeps provider/model consistent after a change (same rules as the Mac app).</summary>
     public void Normalize()
     {
-        if (SttMode == SttMode.Live && !Provider.SupportsLive()) Provider = Provider.ElevenLabs;
-        var list = SttModels;
-        if (list.Length > 0 && !list.Contains(Model)) Model = list[0];
+        // Migration from the single post-processing switch to modes.
+        if (PostEnabled is bool enabled)
+        {
+            var clean = Mode("clean");
+            if (clean != null && PostPrompt is { Length: > 0 } pp && pp != PostProcessor.DefaultPrompt) clean.Prompt = pp;
+            DefaultModeId = enabled ? "clean" : "exact";
+            PostEnabled = null;
+            PostPrompt = null;
+        }
+        if (Modes.Count == 0) Modes = DictationMode.Defaults();
+        if (Mode(DefaultModeId) == null) DefaultModeId = Modes[0].Id;
+        var list = Provider.LiveModels().Concat(Provider.BatchModels()).ToArray();
+        if (Provider != Provider.Custom && list.Length > 0 && !list.Contains(Model)) Model = list[0];
         if (!PostProvider.SupportsText()) PostProvider = Provider.OpenAI;
         var text = PostProvider.TextModels();
         if (text is { Length: > 0 } && !text.Contains(PostModel)) PostModel = text[0];

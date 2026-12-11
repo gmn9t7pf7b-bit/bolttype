@@ -13,14 +13,17 @@
     <RootNamespace>Riffex</RootNamespace>
     <ApplicationIcon>..\..\assets\Riffex.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Company>Riffex</Company>
     <Product>Riffex</Product>
     <Description>Diktieren mit kleiner Kugel – eigene API-Keys, Live-Erkennung, Rückfragen für Claude Code</Description>
     <StartupObject>Riffex.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="System.Speech" Version="8.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Riffex.Core\Riffex.Core.csproj" />

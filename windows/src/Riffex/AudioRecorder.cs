@@ -18,7 +18,18 @@ internal sealed class AudioRecorder
     readonly object _lock = new();
     MemoryStream _pcm = new();
     float _peak;
-    const int MaxBytes = 16000 * 2 * 60 * 12; // 12 minutes, below the 25 MB API limit
+    /// <summary>12 minutes for dictation (below the 25 MB API limit); meetings raise it.</summary>
+    public long MaxBytes { get; init; } = 16000 * 2 * 60 * 12;
+
+    /// <summary>PCM recorded so far from a byte offset (live notes while recording).</summary>
+    public byte[] Snapshot(int offset)
+    {
+        lock (_lock)
+        {
+            var len = (int)_pcm.Length;
+            return offset < len ? _pcm.GetBuffer().AsSpan(offset, len - offset).ToArray() : Array.Empty<byte>();
+        }
+    }
 
     public bool IsRunning => _wave != null;
 

@@ -2,7 +2,7 @@
 ; Bauen: iscc /DAppVersion=1.1.0 /DPublishDir=..\publish installer\riffex.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\publish"
@@ -13,6 +13,8 @@ AppId={{8F3C6B52-6A0E-4C55-9E1B-5A4F2D1C7E01}
 AppName=Riffex
 AppVersion={#AppVersion}
 AppVerName=Riffex {#AppVersion}
+VersionInfoProductName=Riffex
+VersionInfoVersion={#AppVersion}
 AppPublisher=Riffex
 DefaultDirName={localappdata}\Programs\Riffex
 DisableDirPage=auto
@@ -72,6 +74,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{cmd}"; Parameters: "/d /c claude mcp add --scope user riffex -- ""{app}\riffex-mcp.exe"""; \
   Flags: runhidden waituntilterminated; Tasks: claudemcp
 Filename: "{app}\Riffex.exe"; Description: "{cm:Launch}"; Flags: nowait postinstall skipifsilent
+; In-app update (silent, /UPDATE=1): start the new version right away.
+Filename: "{app}\Riffex.exe"; Parameters: "--background"; Flags: nowait; Check: IsAppUpdate
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Riffex.exe /F"; Flags: runhidden; RunOnceId: "StopRiffex"
@@ -80,6 +84,11 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/IM Riffex.exe /F"; Flags: runhidde
 Type: files; Name: "{app}\*.exe"
 
 [Code]
+function IsAppUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Code: Integer;
