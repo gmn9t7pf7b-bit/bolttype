@@ -40,7 +40,10 @@ internal static class Program
     {
         foreach (var p in ProviderInfo.All) SecretStore.Set(p.KeyAccount(), null);
         try { Autostart.Set(false); } catch (Exception) { }
-        try { if (System.IO.Directory.Exists(Paths.DataDir)) System.IO.Directory.Delete(Paths.DataDir, recursive: true); } catch (Exception) { }
+        // Only our own files – never a recursive delete (the data dir can be redirected via RIFFEX_DATA_DIR).
+        foreach (var f in new[] { Paths.SettingsFile, Paths.McpConfigFile })
+            try { System.IO.File.Delete(f); } catch (Exception) { }
+        try { System.IO.Directory.Delete(Paths.DataDir, recursive: false); } catch (Exception) { }
         return 0;
     }
 
