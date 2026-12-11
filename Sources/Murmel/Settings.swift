@@ -4,42 +4,80 @@ import Combine
 import Foundation
 
 enum Provider: String, CaseIterable, Identifiable {
-    case openai, groq, custom
+    case elevenlabs, openai, gemini, groq, custom
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .elevenlabs: return "ElevenLabs"
         case .openai: return "OpenAI"
+        case .gemini: return "Google Gemini"
         case .groq: return "Groq"
         case .custom: return "Eigener Endpunkt (OpenAI-kompatibel)"
         }
     }
 
-    var baseURL: String {
+    /// Models for live (streaming) recognition – empty = no live support.
+    var liveModels: [String] {
         switch self {
-        case .openai: return "https://api.openai.com/v1"
-        case .groq: return "https://api.groq.com/openai/v1"
-        case .custom: return ""
+        case .elevenlabs: return ["scribe_v3_live", "scribe_v2_realtime"]
+        case .openai: return ["gpt-live-transcribe", "gpt-transcribe", "gpt-realtime-whisper"]
+        case .gemini: return ["gemini-transcribe-live-1", "gemini-3.5-transcribe-live"]
+        case .groq, .custom: return []
         }
     }
 
-    var models: [String] {
+    /// Models for normal recognition (upload after speaking).
+    var batchModels: [String] {
         switch self {
-        case .openai: return ["gpt-4o-mini-transcribe", "gpt-4o-transcribe", "whisper-1"]
+        case .elevenlabs: return ["scribe_v3", "scribe_v2"]
+        case .openai: return ["gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe", "whisper-1"]
+        case .gemini: return ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]
         case .groq: return ["whisper-large-v3-turbo", "whisper-large-v3"]
         case .custom: return []
         }
     }
 
+    /// Text models for post-processing – nil = provider has no text models.
+    var textModels: [String]? {
+        switch self {
+        case .elevenlabs: return nil
+        case .openai: return ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"]
+        case .gemini: return ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-3.6-flash"]
+        case .groq: return ["llama-3.3-70b-versatile"]
+        case .custom: return []
+        }
+    }
+
+    var supportsLive: Bool { !liveModels.isEmpty }
+    var supportsText: Bool { textModels != nil }
+
+    /// OpenAI-compatible base URL (transcription for OpenAI/Groq/custom, chat for all text providers).
+    func openAIBase(custom: String) -> String {
+        switch self {
+        case .openai: return "https://api.openai.com/v1"
+        case .groq: return "https://api.groq.com/openai/v1"
+        case .gemini: return "https://generativelanguage.googleapis.com/v1beta/openai"
+        case .custom: return custom
+        case .elevenlabs: return ""
+        }
+    }
+
+    /// Model used when live recognition fails and the recording is sent as a file instead.
+    var fallbackBatchModel: String { batchModels.first ?? "" }
+
     var keyHint: String {
         switch self {
+        case .elevenlabs: return "elevenlabs.io → Developers → API Keys (Recht „Speech to Text“)"
         case .openai: return "platform.openai.com → API keys"
+        case .gemini: return "aistudio.google.com → Get API key"
         case .groq: return "console.groq.com → API Keys"
         case .custom: return "Key deines Endpunkts"
         }
     }
 
     var keychainAccount: String { "apikey.\(rawValue)" }
+    var hasKey: Bool { !(Keychain.get(keychainAccount) ?? "").isEmpty }
 
     static func priceHint(model: String) -> String? {
         switch model {
@@ -48,6 +86,17 @@ enum Provider: String, CaseIterable, Identifiable {
         case "whisper-large-v3-turbo": return "ca. 0,07 Cent pro Minute (mind. 10 s je Aufnahme)"
         case "whisper-large-v3": return "ca. 0,2 Cent pro Minute"
         default: return nil
+        }
+    }
+}
+
+enum STTMode: String, CaseIterable, Identifiable {
+    case live, batch
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .live: return "Live (Echtzeit)"
+        case .batch: return "Normal (nach dem Sprechen)"
         }
     }
 }
@@ -130,13 +179,28 @@ final class AppSettings: ObservableObject {
     static let shared = AppSettings()
     private let d = UserDefaults.standard
 
-    @Published var provider: Provider {
+    @Published var sttMode: STTMode {
         didSet {
-            d.set(provider.rawValue, forKey: "provider")
-            if !provider.models.isEmpty && !provider.models.contains(model) { model = provider.models[0] }
+            d.set(sttMode.rawValue, forKey: "sttMode")
+            if sttMode == .live && !provider.supportsLive { provider = .elevenlabs }
+            normalizeModel()
         }
     }
-    @Published var model: String { didSet { d.set(model, forKey: "model") } }
+    @Published var provider: Provider {
+        didSet { d.set(provider.rawValue, forKey: "sttProvider"); normalizeModel() }
+    }
+    @Published var model: String { didSet { d.set(model, forKey: "sttModel") } }
+
+    // Nachbearbeitung (KI-Textmodell)
+    @Published var postEnabled: Bool { didSet { d.set(postEnabled, forKey: "postEnabled") } }
+    @Published var postProvider: Provider {
+        didSet {
+            d.set(postProvider.rawValue, forKey: "postProvider")
+            if let list = postProvider.textModels, !list.isEmpty, !list.contains(postModel) { postModel = list[0] }
+        }
+    }
+    @Published var postModel: String { didSet { d.set(postModel, forKey: "postModel") } }
+    @Published var postPrompt: String { didSet { d.set(postPrompt, forKey: "postPrompt") } }
     @Published var customBaseURL: String { didSet { d.set(customBaseURL, forKey: "customBaseURL") } }
     @Published var language: String { didSet { d.set(language, forKey: "language") } }
     @Published var vocabulary: String { didSet { d.set(vocabulary, forKey: "vocabulary") } }
@@ -158,7 +222,15 @@ final class AppSettings: ObservableObject {
     @Published var restoreClipboard: Bool { didSet { d.set(restoreClipboard, forKey: "restoreClipboard") } }
     @Published var mcpPort: Int { didSet { d.set(mcpPort, forKey: "mcpPort") } }
 
-    var baseURL: String { provider == .custom ? customBaseURL : provider.baseURL }
+    var baseURL: String { provider.openAIBase(custom: customBaseURL) }
+    var sttModels: [String] { sttMode == .live ? provider.liveModels : provider.batchModels }
+    /// Live only where the chosen provider can stream.
+    var useLive: Bool { sttMode == .live && provider.supportsLive }
+
+    private func normalizeModel() {
+        let list = sttModels
+        if !list.isEmpty && !list.contains(model) { model = list[0] }
+    }
 
     var orbCenter: CGPoint? {
         get {
@@ -171,8 +243,13 @@ final class AppSettings: ObservableObject {
     }
 
     private init() {
-        provider = Provider(rawValue: d.string(forKey: "provider") ?? "") ?? .openai
-        model = d.string(forKey: "model") ?? "gpt-4o-mini-transcribe"
+        sttMode = STTMode(rawValue: d.string(forKey: "sttMode") ?? "") ?? .live
+        provider = Provider(rawValue: d.string(forKey: "sttProvider") ?? "") ?? .elevenlabs
+        model = d.string(forKey: "sttModel") ?? "scribe_v3_live"
+        postEnabled = d.object(forKey: "postEnabled") as? Bool ?? true
+        postProvider = Provider(rawValue: d.string(forKey: "postProvider") ?? "") ?? .openai
+        postModel = d.string(forKey: "postModel") ?? "gpt-6-luna"
+        postPrompt = d.string(forKey: "postPrompt") ?? PostProcessor.defaultPrompt
         customBaseURL = d.string(forKey: "customBaseURL") ?? ""
         language = d.string(forKey: "language") ?? "de"
         vocabulary = d.string(forKey: "vocabulary") ?? ""

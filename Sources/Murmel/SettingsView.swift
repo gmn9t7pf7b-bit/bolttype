@@ -18,13 +18,14 @@ final class AppStatus: ObservableObject {
 }
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, recognition, shortcuts, appearance, claude, history
+    case general, recognition, post, shortcuts, appearance, claude, history
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: return "Allgemein"
         case .recognition: return "Erkennung"
+        case .post: return "Nachbearbeitung"
         case .shortcuts: return "Tastenkürzel"
         case .appearance: return "Anzeige"
         case .claude: return "Claude"
@@ -36,6 +37,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gearshape.fill"
         case .recognition: return "waveform"
+        case .post: return "wand.and.stars"
         case .shortcuts: return "command"
         case .appearance: return "circle.circle.fill"
         case .claude: return "sparkles"
@@ -47,6 +49,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return Color(white: 0.55)
         case .recognition: return .blue
+        case .post: return .pink
         case .shortcuts: return .indigo
         case .appearance: return .purple
         case .claude: return .orange
@@ -82,6 +85,7 @@ struct SettingsView: View {
                 switch nav.pane ?? .general {
                 case .general: GeneralPane(settings: settings, controller: controller, status: status)
                 case .recognition: RecognitionTab(settings: settings)
+                case .post: PostTab(settings: settings)
                 case .shortcuts: KeysTab(settings: settings, onSuspendHotkey: onSuspendHotkey)
                 case .appearance: OrbTab(settings: settings)
                 case .claude: ClaudeTab(controller: controller, status: status)
@@ -202,24 +206,25 @@ struct GeneralPane: View {
 
 struct RecognitionTab: View {
     @ObservedObject var settings: AppSettings
-    @State private var keyInput = ""
-    @State private var keyStatus = ""
-    @State private var testing = false
+
+    private var providers: [Provider] {
+        settings.sttMode == .live ? Provider.allCases.filter(\.supportsLive) : Provider.allCases
+    }
 
     var body: some View {
         Form {
             Section {
+                Picker("Art", selection: $settings.sttMode) {
+                    ForEach(STTMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
                 Picker("Anbieter", selection: $settings.provider) {
-                    ForEach(Provider.allCases) { Text($0.title).tag($0) }
+                    ForEach(providers) { Text($0.title).tag($0) }
                 }
                 if settings.provider == .custom {
                     TextField("Basis-URL", text: $settings.customBaseURL, prompt: Text("https://…/v1"))
-                    TextField("Modell", text: $settings.model)
-                } else {
-                    Picker("Modell", selection: $settings.model) {
-                        ForEach(settings.provider.models, id: \.self) { Text($0).tag($0) }
-                    }
                 }
+                ModelField(model: $settings.model, suggestions: settings.sttModels)
                 if let price = Provider.priceHint(model: settings.model) {
                     LabeledContent("Kosten", value: price)
                 }
@@ -228,61 +233,154 @@ struct RecognitionTab: View {
                     Text("Englisch").tag("en")
                     Text("Automatisch erkennen").tag("")
                 }
-            } header: { Text("Spracherkennung in der Cloud") } footer: {
-                Text("Leise Aufnahmen werden gar nicht erst hochgeladen – das spart Kosten.").foregroundStyle(.secondary)
+            } header: { Text("Spracherkennung") } footer: {
+                Text(settings.sttMode == .live
+                     ? "Live: Der Ton wird schon beim Sprechen übertragen, der Text ist direkt nach dem Loslassen da. Klappt die Live-Verbindung nicht, wird die Aufnahme automatisch als Datei geschickt."
+                     : "Normal: Die Aufnahme wird nach dem Sprechen hochgeladen. Leise Aufnahmen werden gar nicht erst hochgeladen – das spart Kosten.")
+                    .foregroundStyle(.secondary)
             }
 
-            Section {
-                HStack {
-                    SecureField("API-Key einfügen", text: $keyInput)
-                        .textFieldStyle(.roundedBorder)
-                    Button("Speichern") {
-                        let k = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                        keyStatus = Keychain.set(k, account: settings.provider.keychainAccount) ? "✓ Im Schlüsselbund gespeichert" : "✗ Speichern fehlgeschlagen"
-                        keyInput = ""
-                    }
-                    .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                HStack {
-                    Text(storedKeyLabel).foregroundStyle(.secondary)
-                    Spacer()
-                    if hasKey {
-                        Button("Testen") { test() }.disabled(testing)
-                        Button("Entfernen", role: .destructive) {
-                            Keychain.set(nil, account: settings.provider.keychainAccount)
-                            keyStatus = "Key entfernt"
-                        }
-                    }
-                }
-                if !keyStatus.isEmpty { Text(keyStatus).font(.callout) }
-            } header: { Text("API-Key (\(settings.provider.title))") } footer: {
-                Text("Woher: \(settings.provider.keyHint). Der Key liegt nur im macOS-Schlüsselbund.").foregroundStyle(.secondary)
-            }
+            APIKeySection(provider: settings.provider, baseURL: settings.baseURL)
 
             Section {
                 TextField("Fachbegriffe, Namen …", text: $settings.vocabulary, axis: .vertical)
                     .lineLimit(2...4)
             } header: { Text("Eigene Wörter (optional)") } footer: {
-                Text("Hilft bei Namen und Fachbegriffen, z. B. „Claude, Cloudflare, jojuworld, Noa“.").foregroundStyle(.secondary)
+                Text("Mit Komma trennen, z. B. „Claude, Cloudflare, jojuworld, Noa“. Hilft bei Erkennung und Nachbearbeitung.").foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
-        .onChange(of: settings.provider) { keyStatus = "" }
+    }
+}
+
+// MARK: - Nachbearbeitung
+
+struct PostTab: View {
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Text nach der Erkennung bereinigen", isOn: $settings.postEnabled)
+            } footer: {
+                Text("Ein Textmodell setzt Satzzeichen, entfernt Füllwörter und korrigiert Erkennungsfehler. Schlägt es fehl, wird der unbearbeitete Text eingefügt.")
+                    .foregroundStyle(.secondary)
+            }
+
+            if settings.postEnabled {
+                Section("Modell") {
+                    Picker("Anbieter", selection: $settings.postProvider) {
+                        ForEach(Provider.allCases.filter(\.supportsText)) { Text($0.title).tag($0) }
+                    }
+                    if settings.postProvider == .custom {
+                        TextField("Basis-URL", text: $settings.customBaseURL, prompt: Text("https://…/v1"))
+                    }
+                    ModelField(model: $settings.postModel, suggestions: settings.postProvider.textModels ?? [])
+                }
+
+                APIKeySection(provider: settings.postProvider,
+                              baseURL: settings.postProvider.openAIBase(custom: settings.customBaseURL))
+
+                Section {
+                    TextEditor(text: $settings.postPrompt)
+                        .font(.system(size: 12.5))
+                        .frame(minHeight: 170)
+                    HStack {
+                        Spacer()
+                        Button("Standard wiederherstellen") { settings.postPrompt = PostProcessor.defaultPrompt }
+                            .disabled(settings.postPrompt == PostProcessor.defaultPrompt)
+                    }
+                } header: { Text("Anweisung") } footer: {
+                    Text("Deine „Eigenen Wörter“ aus der Erkennung werden automatisch mitgegeben.").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// Model as free text plus a menu with suggestions for the chosen provider.
+struct ModelField: View {
+    @Binding var model: String
+    var suggestions: [String]
+
+    var body: some View {
+        LabeledContent("Modell") {
+            HStack(spacing: 6) {
+                TextField("", text: $model, prompt: Text("Modell-ID"))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 230)
+                if !suggestions.isEmpty {
+                    Menu {
+                        ForEach(suggestions, id: \.self) { m in
+                            Button { model = m } label: {
+                                if m == model { Label(m, systemImage: "checkmark") } else { Text(m) }
+                            }
+                        }
+                    } label: { Image(systemName: "chevron.up.chevron.down") }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help("Vorschläge")
+                }
+            }
+        }
+    }
+}
+
+/// API key for one provider – stored only in the keychain; shared between recognition and post-processing.
+struct APIKeySection: View {
+    let provider: Provider
+    let baseURL: String
+    @State private var keyInput = ""
+    @State private var keyStatus = ""
+    @State private var testing = false
+    @State private var revision = 0
+
+    var body: some View {
+        Section {
+            HStack {
+                SecureField("API-Key einfügen", text: $keyInput)
+                    .textFieldStyle(.roundedBorder)
+                Button("Speichern") {
+                    let k = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                    keyStatus = Keychain.set(k, account: provider.keychainAccount) ? "✓ Im Schlüsselbund gespeichert" : "✗ Speichern fehlgeschlagen"
+                    keyInput = ""
+                    revision += 1
+                }
+                .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            HStack {
+                Text(storedKeyLabel).foregroundStyle(.secondary)
+                Spacer()
+                if provider.hasKey {
+                    Button("Testen") { test() }.disabled(testing)
+                    Button("Entfernen", role: .destructive) {
+                        Keychain.set(nil, account: provider.keychainAccount)
+                        keyStatus = "Key entfernt"
+                        revision += 1
+                    }
+                }
+            }
+            .id(revision)
+            if !keyStatus.isEmpty { Text(keyStatus).font(.callout) }
+        } header: { Text("API-Key (\(provider.title))") } footer: {
+            Text("Woher: \(provider.keyHint). Der Key liegt nur im macOS-Schlüsselbund.").foregroundStyle(.secondary)
+        }
+        .onChange(of: provider) { keyStatus = ""; keyInput = "" }
     }
 
-    private var hasKey: Bool { (Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty == false || keyStatus.hasPrefix("✓") }
-
     private var storedKeyLabel: String {
-        guard let k = Keychain.get(settings.provider.keychainAccount), !k.isEmpty else { return "Noch kein Key hinterlegt" }
+        guard let k = Keychain.get(provider.keychainAccount), !k.isEmpty else { return "Noch kein Key hinterlegt" }
         return "Gespeichert: …\(k.suffix(4))"
     }
 
     private func test() {
         testing = true
-        let key = Keychain.get(settings.provider.keychainAccount) ?? ""
-        let base = settings.baseURL
+        let key = Keychain.get(provider.keychainAccount) ?? ""
+        let p = provider
+        let base = baseURL
         Task { @MainActor in
-            keyStatus = await Transcriber.testKey(baseURL: base, apiKey: key)
+            keyStatus = await Transcriber.testKey(provider: p, baseURL: base, apiKey: key)
             testing = false
         }
     }

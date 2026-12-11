@@ -42,6 +42,15 @@ struct QuestionCard: View {
 
                 inputRow(s)
 
+                if !controller.liveText.isEmpty, s.typed.isEmpty {
+                    Text(controller.liveText)
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .lineLimit(6)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 if let hint = s.hint {
                     Label(hint, systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 12, weight: .medium))

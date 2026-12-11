@@ -83,7 +83,7 @@ struct MenuPopoverView: View {
                         SettingsIcon(symbol: "waveform", color: .blue, size: 22)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(settings.model).font(.system(size: 12.5, weight: .medium))
-                            Text("\(settings.provider == .custom ? "Eigener Endpunkt" : settings.provider.title) · \(languageName)")
+                            Text("\(settings.provider == .custom ? "Eigener Endpunkt" : settings.provider.title)\(settings.useLive ? " · Live" : "") · \(languageName)\(settings.postEnabled ? " · + \(settings.postModel)" : "")")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         Spacer()

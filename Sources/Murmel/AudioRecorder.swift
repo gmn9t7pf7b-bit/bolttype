@@ -20,6 +20,8 @@ final class AudioRecorder {
     }
 
     var onLevel: ((Float) -> Void)?
+    /// Converted PCM16 chunks for live streaming (called on the audio thread).
+    var onChunk: ((Data) -> Void)?
 
     private var engine: AVAudioEngine?
     private let lock = NSLock()
@@ -74,12 +76,16 @@ final class AudioRecorder {
             st.pointee = .haveData
             return buffer
         }
+        var chunk: Data?
+        if status != .error, let p = outBuf.int16ChannelData?[0], outBuf.frameLength > 0 {
+            chunk = Data(buffer: UnsafeBufferPointer(start: p, count: Int(outBuf.frameLength)))
+        }
         lock.lock()
         if level > peak { peak = level }
-        if status != .error, let p = outBuf.int16ChannelData?[0], outBuf.frameLength > 0, pcm.count < maxBytes {
-            pcm.append(UnsafeBufferPointer(start: p, count: Int(outBuf.frameLength)))
-        }
+        let keep = pcm.count < maxBytes
+        if let chunk, keep { pcm.append(chunk) }
         lock.unlock()
+        if let chunk, keep { onChunk?(chunk) }
         onLevel?(level)
     }
 

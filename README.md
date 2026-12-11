@@ -26,10 +26,21 @@ claude mcp add --scope user murmel -- /Applications/Murmel.app/Contents/MacOS/mu
 Frage erscheint als Karte neben der Kugel, Aufnahme startet sofort. Enter = fertig, Esc = überspringen, oder tippen.
 Werkzeugname in Claude Code: `mcp__murmel__ask_user_dictation`.
 
-## Erkennung & Kosten
-OpenAI `gpt-4o-mini-transcribe` (≈0,3 ct/Min, Standard), `gpt-4o-transcribe`/`whisper-1` (≈0,6 ct/Min),
-Groq `whisper-large-v3-turbo` (≈0,07 ct/Min) oder eigener OpenAI-kompatibler Endpunkt.
-Aufnahme als 16 kHz Mono-WAV; leise Aufnahmen werden nicht hochgeladen. Keine Abo-Kosten.
+## Erkennung (seit 2026-12-11: Anbieter + Live)
+Einstellungen → Erkennung: **Art** (Live oder Normal) → **Anbieter** → **API-Key** → **Modell** (freies Feld + Vorschläge).
+- **Live (Standard):** Ton wird schon beim Sprechen per WebSocket übertragen, Text ist direkt nach dem Loslassen da.
+  ElevenLabs `scribe_v3_live` (Standard), OpenAI `gpt-live-transcribe`, Gemini `gemini-transcribe-live-1`.
+  Bei Rückfragen von Claude erscheint der erkannte Text live in der Frage-Karte.
+  Klappt die Live-Verbindung nicht, wird die Aufnahme automatisch als Datei geschickt (Datei-Modell des Anbieters).
+- **Normal:** Upload nach dem Sprechen. ElevenLabs `scribe_v3`, OpenAI `gpt-transcribe`/`gpt-4o-mini-transcribe`/`whisper-1`,
+  Gemini (`gemini-3.5-flash-lite` schreibt die Aufnahme ab), Groq `whisper-large-v3-turbo`, eigener OpenAI-kompatibler Endpunkt.
+- Keys je Anbieter im Schlüsselbund (`apikey.<anbieter>`), Erkennung und Nachbearbeitung teilen sich den Key desselben Anbieters.
+
+## Nachbearbeitung
+Einstellungen → Nachbearbeitung: Textmodell bereinigt das Diktat (Satzzeichen, Füllwörter, Selbstkorrekturen, Namen) –
+wie bei Spokenly. Standard: OpenAI `gpt-6-luna` (Reasoning aus). Auch Gemini (`gemini-3.5-flash-lite`, über den
+OpenAI-kompatiblen Endpunkt), Groq oder eigener Endpunkt. Anweisung frei editierbar, „Eigene Wörter“ werden mitgegeben.
+Schlägt die Nachbearbeitung fehl, wird der unbearbeitete Text eingefügt und kurz ein Hinweis gezeigt.
 
 ## Bauen / Installieren
 ```
@@ -41,6 +52,10 @@ Signiert mit dem Apple-Development-Zertifikat → Mikrofon/Bedienungshilfen-Frei
 - API-Keys nur im macOS-Schlüsselbund (`WhenUnlockedThisDeviceOnly`), nie in Dateien/Logs.
 - MCP-HTTP-Server nur auf `127.0.0.1:51190`, Bearer-Token (32 Byte Zufall, Datei `~/Library/Application Support/Murmel/mcp.json`, 0600, Ordner 0700),
   Vergleich in konstanter Zeit, Host-Header-Prüfung (gegen DNS-Rebinding), Anfragen mit `Origin` (Browser) werden abgewiesen, Body ≤ 1 MB, max. 10 Fragen à 4000 Zeichen.
-- Erkennungs-Endpunkt nur per https (http nur für localhost).
+- Erkennungs-Endpunkt nur per https/wss (http nur für localhost); Modellnamen werden geprüft (landen in URLs).
+- Live: ephemere URLSession, Puffer begrenzt (2 Min. beim Verbindungsaufbau, Nachrichten ≤ 4 MB), Abbruch-Timeout 15 s.
+  Gemini-Live verlangt den Key als URL-Parameter – die URL wird nie geloggt oder angezeigt, Fehlertexte sind generisch.
+- Fehlermeldungen der Anbieter werden gefiltert (OpenAI schickt z. B. den eingegebenen Key im Fehlertext zurück).
+- Nachbearbeitung: Diktat in `<diktat>`-Tags, Anweisung „nicht beantworten“, Antworten > 2× Länge werden verworfen.
 - Diktat-Verlauf nur im Arbeitsspeicher; keine Audiodateien auf der Platte.
 - Tasten-Überwachung wertet nur die Halte-Taste/Esc aus, protokolliert nichts.

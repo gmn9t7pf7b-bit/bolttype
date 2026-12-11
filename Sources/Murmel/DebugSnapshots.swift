@@ -74,6 +74,9 @@ enum DebugSnapshots {
         nav.pane = .recognition
         saveWindow(SettingsView(settings: s, controller: c, status: st, nav: nav) { _ in }, "settings-recognition.png",
                    size: NSSize(width: 780, height: 560), dark: false)
+        nav.pane = .post
+        saveWindow(SettingsView(settings: s, controller: c, status: st, nav: nav) { _ in }, "settings-post.png",
+                   size: NSSize(width: 780, height: 720), dark: false)
         saveWindow(MenuPopoverView(settings: s, controller: c, status: st, openSettings: { _ in }, close: {}),
                    "menu-popover.png", size: NSSize(width: 320, height: 300), dark: false)
     }

@@ -31,9 +31,12 @@ final class DictationController: ObservableObject {
     @Published private(set) var level: Float = 0
     @Published var session: QuestionSession?
     @Published private(set) var history: [HistoryItem] = []
+    /// Live preview while speaking (only with live recognition).
+    @Published private(set) var liveText = ""
 
     let settings: AppSettings
     private let recorder = AudioRecorder()
+    private var live: LiveTranscriber?
     private var mode: Mode?
     private var holdVisible = false
     private var holdTask: Task<Void, Never>?
@@ -122,9 +125,15 @@ final class DictationController: ObservableObject {
             flash(.error("Kein Mikrofon-Zugriff – Systemeinstellungen → Datenschutz → Mikrofon"), seconds: 5)
             return false
         }
+        guard settings.provider.hasKey else {
+            flash(.error("API-Key für \(settings.provider.title) fehlt (Einstellungen → Erkennung)"), seconds: 4)
+            return false
+        }
+        startLive()
         do {
             try recorder.start()
         } catch {
+            stopLive()
             flash(.error(error.localizedDescription), seconds: 4)
             return false
         }
@@ -134,7 +143,39 @@ final class DictationController: ObservableObject {
         return true
     }
 
+    private func startLive() {
+        stopLive()
+        guard settings.useLive else { return }
+        let l = LiveTranscriber(config: .init(
+            provider: settings.provider, model: settings.model, language: settings.language,
+            vocabulary: settings.vocabulary, apiKey: Keychain.get(settings.provider.keychainAccount) ?? ""))
+        l.onPartial = { [weak self, weak l] text in
+            guard let self, let l, self.live === l else { return }
+            self.liveText = text
+        }
+        do {
+            try l.start()
+        } catch {
+            return // falls back to the file upload after speaking
+        }
+        live = l
+        recorder.onChunk = { [weak l] pcm in l?.send(pcm) }
+    }
+
+    /// Detaches the live session; returns it so the caller can still finish it.
+    @discardableResult
+    private func detachLive() -> LiveTranscriber? {
+        recorder.onChunk = nil
+        let l = live
+        live = nil
+        liveText = ""
+        return l
+    }
+
+    private func stopLive() { detachLive()?.cancel() }
+
     private func cancelRecording() {
+        stopLive()
         recorder.cancel()
         mode = nil
         level = 0
@@ -145,40 +186,87 @@ final class DictationController: ObservableObject {
         guard let m = mode, m != .question else { return }
         mode = nil
         level = 0
-        guard let r = recorder.stop() else { setPhase(.idle); return }
+        let l = detachLive()
+        guard let r = recorder.stop() else { l?.cancel(); setPhase(.idle); return }
         playStop()
         guard r.seconds >= 0.35, r.peak >= silenceThreshold else {
+            l?.cancel()
             flash(.error("Nichts gehört"), seconds: 1.5)
             return
         }
         setPhase(.transcribing)
-        let cfg = transcriptionConfig()
         Task { @MainActor in
             do {
-                let text = try await Transcriber.transcribe(r.wav, config: cfg)
-                self.deliver(text)
+                let result = try await self.recognize(r, live: l)
+                self.deliver(result)
             } catch {
                 self.flash(.error(error.localizedDescription), seconds: 5)
             }
         }
     }
 
-    private func deliver(_ text: String) {
+    struct Recognized {
+        let text: String
+        let postError: String?
+    }
+
+    /// Live result (or file upload as fallback), then optional clean-up by a text model.
+    private func recognize(_ r: AudioRecorder.Result, live l: LiveTranscriber?) async throws -> Recognized {
+        var raw: String
+        if let l {
+            do {
+                raw = try await l.finish()
+            } catch {
+                raw = try await Transcriber.transcribe(r.wav, config: transcriptionConfig(fallback: true))
+            }
+        } else {
+            raw = try await Transcriber.transcribe(r.wav, config: transcriptionConfig(fallback: settings.useLive))
+        }
+        raw = Transcriber.clean(raw)
+        guard settings.postEnabled, raw.count >= 3 else { return Recognized(text: raw, postError: nil) }
+        do {
+            return Recognized(text: try await PostProcessor.process(raw, config: postConfig()), postError: nil)
+        } catch {
+            return Recognized(text: raw, postError: error.localizedDescription)
+        }
+    }
+
+    private func deliver(_ result: Recognized) {
+        let text = result.text
         guard !text.isEmpty else {
             flash(.error("Nichts erkannt"), seconds: 1.5)
             return
         }
         remember(text)
-        switch TextInserter.insert(text, restoreClipboard: settings.restoreClipboard) {
+        let how = TextInserter.insert(text, restoreClipboard: settings.restoreClipboard)
+        if let e = result.postError {
+            flash(.error("Unbearbeitet eingefügt – Nachbearbeitung: \(e)"), seconds: 4)
+            return
+        }
+        switch how {
         case .pasted: flash(.inserted, seconds: 0.9)
         case .clipboard: flash(.clipboard, seconds: 2.4)
         }
     }
 
-    func transcriptionConfig() -> TranscriptionConfig {
+    func postConfig() -> PostProcessor.Config {
+        let p = settings.postProvider
+        return PostProcessor.Config(
+            provider: p,
+            baseURL: p.openAIBase(custom: settings.customBaseURL),
+            model: settings.postModel,
+            prompt: settings.postPrompt,
+            vocabulary: settings.vocabulary,
+            apiKey: Keychain.get(p.keychainAccount) ?? ""
+        )
+    }
+
+    /// `fallback`: live streaming failed, send the recording as a file with the provider's file model.
+    func transcriptionConfig(fallback: Bool = false) -> TranscriptionConfig {
         TranscriptionConfig(
+            provider: settings.provider,
             baseURL: settings.baseURL,
-            model: settings.model,
+            model: fallback ? settings.provider.fallbackBatchModel : settings.model,
             language: settings.language,
             prompt: settings.vocabulary,
             apiKey: Keychain.get(settings.provider.keychainAccount) ?? ""
@@ -284,12 +372,15 @@ final class DictationController: ObservableObject {
         lastSubmit = Date()
         let typed = s.typed.trimmingCharacters(in: .whitespacesAndNewlines)
         if !typed.isEmpty {
+            stopLive()
             recorder.cancel()
             mode = nil
             answer(typed)
             return
         }
+        let l = detachLive()
         guard mode == .question, let r = recorder.stop() else {
+            l?.cancel()
             session?.hint = nil
             listen()
             return
@@ -298,6 +389,7 @@ final class DictationController: ObservableObject {
         level = 0
         playStop()
         guard r.seconds >= 0.35, r.peak >= silenceThreshold else {
+            l?.cancel()
             session?.hint = "Nichts gehört – sprich nochmal oder tippe."
             listen()
             return
@@ -307,10 +399,9 @@ final class DictationController: ObservableObject {
         setPhase(.transcribing)
         let id = s.id
         let index = s.index
-        let cfg = transcriptionConfig()
         Task { @MainActor in
             do {
-                let text = try await Transcriber.transcribe(r.wav, config: cfg)
+                let text = try await self.recognize(r, live: l).text
                 guard self.session?.id == id, self.session?.index == index else { return }
                 if text.isEmpty {
                     self.session?.hint = "Nichts erkannt – sprich nochmal oder tippe."
@@ -329,6 +420,7 @@ final class DictationController: ObservableObject {
 
     func skipQuestion() {
         guard session != nil else { return }
+        stopLive()
         recorder.cancel()
         mode = nil
         session?.answers.append(nil)
@@ -355,6 +447,7 @@ final class DictationController: ObservableObject {
     }
 
     private func finishAsk() {
+        stopLive()
         recorder.cancel()
         mode = nil
         level = 0
