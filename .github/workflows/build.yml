@@ -1,0 +1,52 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+      - name: Bauen + Tests + Installer
+        run: ./scripts/build.ps1
+      - name: Selbsttest (App starten, MCP über die Brücke ansprechen)
+        run: ./scripts/smoke-test.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Riffex-Windows
+          path: |
+            windows/dist/*.exe
+            windows/dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen + DMG
+        run: ./scripts/package-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Riffex-macOS
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+          if-no-files-found: error

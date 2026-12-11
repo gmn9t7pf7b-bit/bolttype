@@ -6,3 +6,9 @@ CLAUDE-SECURITY-*/
 # Local secrets written by `elevenlabs onboard`
 /.env
 dist/
+windows/**/bin/
+windows/**/obj/
+windows/publish/
+windows/dist/
+*.user
+.vs/
