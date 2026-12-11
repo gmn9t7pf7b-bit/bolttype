@@ -27,14 +27,18 @@ enum LocalRecognizer {
         }
     }
 
+    /// SpeechAnalyzer exists only in the macOS 26 SDK (Xcode 26); older SDKs build with the dictation engine only.
     static var engineName: String {
+        #if canImport(FoundationModels)
         if #available(macOS 26, *) { return "Apple SpeechAnalyzer (macOS 26)" }
+        #endif
         return "Apple Diktat-Engine (auf dem Gerät)"
     }
 
     /// Checks whether the language can be recognized offline here (may trigger a one-time system download on macOS 26).
     static func availability(_ language: String) async -> (ok: Bool, detail: String) {
         let loc = locale(language)
+        #if canImport(FoundationModels)
         if #available(macOS 26, *) {
             guard SpeechTranscriber.isAvailable else { return (false, "SpeechAnalyzer auf diesem Mac nicht verfügbar") }
             let supported = await SpeechTranscriber.supportedLocales
@@ -45,17 +49,21 @@ enum LocalRecognizer {
             return (true, installed.contains(where: { $0.identifier(.bcp47) == loc.identifier(.bcp47) })
                     ? "Sprachpaket installiert" : "Sprachpaket wird beim ersten Diktat von macOS geladen")
         }
+        #endif
         guard let r = SFSpeechRecognizer(locale: loc) else { return (false, "Sprache nicht unterstützt") }
         return r.supportsOnDeviceRecognition ? (true, "Offline-Erkennung verfügbar") : (false, "Offline-Erkennung für diese Sprache fehlt auf diesem Mac")
     }
 
     static func transcribe(_ wav: Data, language: String) async throws -> String {
+        #if canImport(FoundationModels)
         if #available(macOS 26, *) { return try await analyzer(wav, language: language) }
+        #endif
         return try await legacy(wav, language: language)
     }
 
     // MARK: macOS 26 – SpeechAnalyzer
 
+    #if canImport(FoundationModels)
     @available(macOS 26, *)
     private static func analyzer(_ wav: Data, language: String) async throws -> String {
         let transcriber = SpeechTranscriber(locale: locale(language), preset: .transcription)
@@ -81,6 +89,7 @@ enum LocalRecognizer {
         }
         return try await collected.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+    #endif
 
     // MARK: macOS 14/15 – SFSpeechRecognizer, on-device only
 
