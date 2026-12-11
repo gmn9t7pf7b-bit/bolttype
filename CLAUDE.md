@@ -25,3 +25,6 @@
   Offen: Keys (ElevenLabs + OpenAI) eintragen, Sprachtest; Keyterms für ElevenLabs-Live fehlen (Array-Kodierung undokumentiert).
   Neuer Name gesucht – Pokémon-Vorschläge gemacht (Favorit Plaudagei).
 - 2026-12-11: umbenannt in **Riffex** (Jonas' Wahl aus Pokémon-Vorschlägen). Alte Murmel.app entfernt, MCP-Eintrag `murmel` → `riffex` umgestellt und getestet (Connected, tools/list).
+- 2026-12-11: ElevenLabs-Key (…3b62) per `npx @elevenlabs/cli onboard init` (OAuth) erzeugt, Testanfrage ok, in den Schlüsselbund
+  (`com.jojuworld.murmel` / `apikey.elevenlabs`, ThisDeviceOnly) verschoben; `.env` gelöscht (lag im Google-Drive-Ordner). `/.env` steht in .gitignore.
+  Offen: OpenAI-Key, echter Sprachtest.
