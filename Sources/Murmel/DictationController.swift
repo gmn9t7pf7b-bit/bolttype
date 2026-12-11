@@ -340,15 +340,13 @@ final class DictationController: ObservableObject {
     // MARK: - Sounds
 
     private func playStart() {
-        guard settings.sounds, let s = NSSound(named: "Tink") else { return }
-        s.volume = 0.25
-        s.play()
+        guard settings.sounds else { return }
+        Chimes.playStart()
     }
 
     private func playStop() {
-        guard settings.sounds, let s = NSSound(named: "Pop") else { return }
-        s.volume = 0.25
-        s.play()
+        guard settings.sounds else { return }
+        Chimes.playStop()
     }
 
     // MARK: - Questions from Claude (MCP)
