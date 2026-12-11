@@ -82,4 +82,14 @@
   Jonas' 3 eigene Modi gesetzt (Prompts in `.local/jonas-modi.md`, gitignored). Lizenz: Nutzung frei, Änderung nur mit schriftlicher Erlaubnis.
   Installiert. NICHT von Hand getestet: echte Meetings (Systemaudio-Freigabe nötig), Modi-Kürzel, rechte ⌘+L, Vorlesen, Offline-Erkennung.
   Snapshots mit dem Debug-Build lösen jetzt eine Schlüsselbund-Abfrage aus (anderes Signatur-Ich) → nicht unbeaufsichtigt laufen lassen.
-  Offen: Windows-Gleichstand, Parakeet (sherpa-onnx) als optionaler Download, Notarisierung, öffentlicher Name/Menüleisten-Symbol.
+  Offen: Notarisierung, öffentlicher Name/Menüleisten-Symbol, Parakeet auch auf dem Mac (aktuell nur Apple-Engines).
+- 2026-12-12 (gleiche Sitzung): **Windows-Gleichstand, v1.2.0** (Mac Info.plist ebenfalls 1.2.0). Core: `Modes.cs` (Modi, `TextRules` = gleiche Regeln wie Mac),
+  `History.cs` (`Vault` + `IProtector`, Verlauf, Speicherdauer, Neuversuch-Takt), `Meeting.cs` (Modell, ElevenLabs-Diarisierung, Merge/Echo-Filter, md/srt),
+  `Updates.cs` (GitHub-Release-Parser, Asset `*-Windows-Setup.exe`, MCP-Schnipsel), `Provider.Local` + `LocalModel` (Parakeet-URL + SHA-256 fest).
+  App: `Protector.cs` (DPAPI CurrentUser), `AudioTools.cs` (Stummschalten via CoreAudio, Audiodateien via MediaFoundation, WASAPI-Loopback, Vorlesen via System.Speech),
+  `LocalRecognizer.cs` (sherpa-onnx 2.0.4, Download nach %LOCALAPPDATA%\Riffex\models, Entpacken mit Windows-`tar.exe`, Gerätecheck + Geschwindigkeitstest),
+  `Meetings.cs` (Controller + Fenster), `Updater.cs` (Download, SHA-256 Pflicht, ProductName-Check, `/VERYSILENT /UPDATE=1` → Installer startet Riffex neu).
+  Einstellungen: Allgemein (+Updates, Stummschalten), Erkennung (ohne „Art“-Wahl, Modell entscheidet; Offline-Bereich), Modi, Wörterbuch, Tastenkürzel,
+  Meetings, KI-Assistenten, Verlauf, Info. Deinstallation löscht auf Wunsch auch Verlauf/Meetings/Modell. CI grün (68 Tests, Installer, Smoke-Test).
+  Mac-CI hat älteres Xcode → SpeechAnalyzer-Code hinter `#if canImport(FoundationModels)`.
+  NICHT von Hand getestet (kein Windows-PC): alles Neue auf Windows, v. a. WASAPI-Meetings, sherpa-Download/-Erkennung, Updater.
