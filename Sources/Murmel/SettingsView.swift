@@ -341,6 +341,11 @@ struct APIKeySection: View {
             HStack {
                 SecureField("API-Key einfügen", text: $keyInput)
                     .textFieldStyle(.roundedBorder)
+                Button {
+                    keyInput = (NSPasteboard.general.string(forType: .string) ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                } label: { Image(systemName: "doc.on.clipboard") }
+                    .help("Aus der Zwischenablage einfügen")
                 Button("Speichern") {
                     let k = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
                     keyStatus = Keychain.set(k, account: provider.keychainAccount) ? "✓ Im Schlüsselbund gespeichert" : "✗ Speichern fehlgeschlagen"
@@ -516,7 +521,12 @@ struct ClaudeTab: View {
     @ObservedObject var status: AppStatus
     @State private var copied = false
 
-    static var command: String { "claude mcp add --scope user \(Brand.name.lowercased()) -- /Applications/\(Brand.name).app/Contents/MacOS/riffex-mcp" }
+    /// Uses the real install location (Dritte installieren evtl. nach ~/Programme) and shell-quotes it.
+    static var command: String {
+        let path = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/riffex-mcp").path
+        let quoted = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        return "claude mcp add --scope user \(Brand.name.lowercased()) -- \(quoted)"
+    }
 
     var body: some View {
         Form {

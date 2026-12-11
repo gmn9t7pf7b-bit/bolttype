@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let popover = NSPopover()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installEditMenu()
         orb = OrbController(controller: controller, settings: settings)
         orb.onOpenSettings = { [weak self] in self?.openSettings(.general) }
         orb.show()
@@ -41,6 +42,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.checkTrust() }
         }
         if (Keychain.get(settings.provider.keychainAccount) ?? "").isEmpty { openSettings(.recognition) }
+    }
+
+    /// Menu-bar apps have no main menu, so ⌘V/⌘C/⌘X/⌘A/⌘Z never reach text fields (z. B. das API-Key-Feld).
+    /// An invisible Edit menu routes those shortcuts through the responder chain as usual.
+    private func installEditMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "\(Brand.name) beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: "Bearbeiten")
+        edit.addItem(withTitle: "Widerrufen", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = edit.addItem(withTitle: "Wiederholen", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Ausschneiden", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Kopieren", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Einsetzen", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Alles auswählen", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: "Fenster")
+        windowMenu.addItem(withTitle: "Schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowItem.submenu = windowMenu
+        main.addItem(windowItem)
+        NSApp.mainMenu = main
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -92,9 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = statusItem.button {
-            let img = NSImage(systemSymbolName: "waveform", accessibilityDescription: Brand.name)
-            img?.isTemplate = true
-            b.image = img
+            b.image = Self.menuBarIcon()
             b.target = self
             b.action = #selector(statusClicked)
             b.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -108,6 +138,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.openSettings(pane)
             },
             close: { [weak self] in self?.popover.performClose(nil) }))
+    }
+
+    /// Own mark instead of the generic "waveform" symbol (Spokenly and Speak11 use that one):
+    /// the orb as a ring with three voice bars inside, drawn as a template so it follows light/dark menu bars.
+    static func menuBarIcon() -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.setStroke()
+            NSColor.black.setFill()
+            let ring = NSBezierPath(ovalIn: NSRect(x: 1.5, y: 1.5, width: 15, height: 15))
+            ring.lineWidth = 1.7
+            ring.stroke()
+            let bars: [(CGFloat, CGFloat)] = [(5.5, 4.2), (8.15, 8.2), (10.8, 5.6)]
+            for (x, h) in bars {
+                NSBezierPath(roundedRect: NSRect(x: x, y: 9 - h / 2, width: 1.7, height: h), xRadius: 0.85, yRadius: 0.85).fill()
+            }
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = Brand.name
+        return img
     }
 
     @objc private func statusClicked() {

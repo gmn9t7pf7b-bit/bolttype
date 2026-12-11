@@ -1,0 +1,26 @@
+Riffex für macOS – Installation
+================================
+
+1. Riffex.app auf „Programme“ ziehen.
+
+2. Erster Start: Riffex ist (noch) nicht bei Apple notarisiert. macOS zeigt deshalb
+   beim ersten Öffnen eine Warnung. So erlaubst du es einmalig:
+     Systemeinstellungen → Datenschutz & Sicherheit → ganz unten bei „Riffex“
+     auf „Trotzdem öffnen“ klicken.
+   Alternativ im Terminal:
+     xattr -dr com.apple.quarantine /Applications/Riffex.app
+
+3. Riffex fragt nach dem Mikrofon und nach „Bedienungshilfen“ (für die Halte-Taste und
+   zum Einfügen des Textes). Beides erlauben.
+
+4. In den Einstellungen (Kugel → Rechtsklick → Einstellungen) unter „Erkennung“
+   einen Anbieter wählen und deinen eigenen API-Key eintragen (z. B. ElevenLabs oder OpenAI).
+   Der Key bleibt im macOS-Schlüsselbund und verlässt deinen Mac nur Richtung Anbieter.
+
+Bedienung: rechte ⌘-Taste halten und sprechen – loslassen fügt den Text ein.
+Oder ⌃⌥D zum Starten/Stoppen. Esc bricht ab.
+
+Optional für Claude Code (Rückfragen per Sprache):
+  Einstellungen → Claude → Befehl kopieren und im Terminal ausführen.
+
+Prüfsumme: siehe die .sha256-Datei neben dem Download.

@@ -5,3 +5,4 @@ build/
 CLAUDE-SECURITY-*/
 # Local secrets written by `elevenlabs onboard`
 /.env
+dist/
