@@ -718,7 +718,7 @@ struct AssistantsTab: View {
     @State private var copied = false
     @State private var sampleSpeaker: Speaker?
 
-    static var bridgePath: String { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/riffex-mcp").path }
+    static var bridgePath: String { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/bolttype-mcp").path }
     private static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
     private static func jsonQuote(_ s: String) -> String {
         let data = try? JSONSerialization.data(withJSONObject: [s], options: [.withoutEscapingSlashes])

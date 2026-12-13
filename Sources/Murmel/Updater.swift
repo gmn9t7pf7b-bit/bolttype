@@ -125,7 +125,7 @@ final class Updater: ObservableObject {
     /// Mounts the DMG read-only, copies the .app next to a temp folder, unmounts.
     nonisolated private static func extractApp(from dmg: URL) throws -> URL {
         let fm = FileManager.default
-        let work = fm.temporaryDirectory.appendingPathComponent("riffex-update-\(UUID().uuidString)")
+        let work = fm.temporaryDirectory.appendingPathComponent("bolttype-update-\(UUID().uuidString)")
         let mount = work.appendingPathComponent("mnt")
         try fm.createDirectory(at: mount, withIntermediateDirectories: true)
         let dmgCopy = work.appendingPathComponent("update.dmg")
@@ -153,7 +153,7 @@ final class Updater: ObservableObject {
         SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info)
         let id = (info as? [String: Any])?[kSecCodeInfoIdentifier as String] as? String
         guard id == Bundle.main.bundleIdentifier else { throw UpdateError.identity }
-        // Once Riffex is signed with a Developer ID, an update must come from the same team.
+        // Once BoltType is signed with a Developer ID, an update must come from the same team.
         if let team = teamID(Bundle.main.bundleURL) {
             guard (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String == team else { throw UpdateError.identity }
         }

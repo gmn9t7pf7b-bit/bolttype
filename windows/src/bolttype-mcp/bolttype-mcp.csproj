@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>bolttype-mcp</AssemblyName>
+    <RootNamespace>BoltType.Mcp</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Native, small, no .NET runtime needed next to it. -->
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BoltType.Core\BoltType.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,4 @@
-# Riffex – Diktieren mit kleiner Kugel
+# BoltType – Diktieren mit kleiner Kugel
 
 Sprechen statt tippen – auf **macOS** und **Windows**. Eine kleine, verschiebbare Kugel zeigt, dass zugehört wird;
 der erkannte Text landet direkt dort, wo der Cursor steht. Erkennung über Anbieter deiner Wahl
@@ -12,7 +12,7 @@ der erkannte Text landet direkt dort, wo der Cursor steht. Erkennung über Anbie
 - **Live-Erkennung**: Text ist direkt nach dem Sprechen da (ElevenLabs Scribe Live, OpenAI Realtime, Gemini Live) – mit automatischem Rückfall auf Datei-Upload.
 - **Modi mit eigenem Kürzel**: Wortgenau, Aufräumen, Ruhig, Emoji – und eigene (z. B. „Ins Spanische übersetzen“). Jeder Modus hat einen eigenen Auftrag ans Textmodell.
 - **Wörterbuch**: Fachbegriffe, Ersetzungen („n acht n“ → „n8n“), Uhrzeiten als Ziffern („sechzehn Uhr dreißig“ → „16:30 Uhr“), Schweizer Schreibweise (ss statt ß).
-- **Verlauf** verschlüsselt auf der Festplatte, Speicherdauer wählbar (Standard 1 Tag; 48 h, 7/30/90 Tage, immer). Fehlgeschlagene Aufnahmen bleiben drin: anhören, erneut versuchen – und Riffex versucht es im Hintergrund selbst.
+- **Verlauf** verschlüsselt auf der Festplatte, Speicherdauer wählbar (Standard 1 Tag; 48 h, 7/30/90 Tage, immer). Fehlgeschlagene Aufnahmen bleiben drin: anhören, erneut versuchen – und BoltType versucht es im Hintergrund selbst.
 - **Meetings**: im Raum oder online (Mikrofon + Ton vom Computer), Transkript nach Personen (mit ElevenLabs), Namen änderbar, Zusammenfassung mit Entscheidungen und To-dos, Live-Notizen (Beta), Export als Markdown/Untertitel.
 - **Audiodateien** (Sprachmemos, Sprachnachrichten) in Text umwandeln oder als Meeting auswerten.
 - **Erkennung auf dem Gerät**: offline und kostenlos – Mac mit Apples Spracherkennung (ab macOS 26 SpeechAnalyzer), Windows mit NVIDIA Parakeet v3 (einmaliger Download ≈ 490 MB, per Prüfsumme kontrolliert). Mit Gerätecheck und Geschwindigkeitstest.
@@ -22,8 +22,8 @@ der erkannte Text landet direkt dort, wo der Cursor steht. Erkennung über Anbie
 ## Installieren
 
 ### macOS (ab macOS 14, Apple Silicon + Intel)
-**Fertiges Paket:** `Riffex-<Version>-macOS.dmg` öffnen, Riffex auf „Programme“ ziehen.
-Riffex ist (noch) nicht bei Apple notarisiert – beim ersten Öffnen einmalig erlauben:
+**Fertiges Paket:** `BoltType-<Version>-macOS.dmg` öffnen, BoltType auf „Programme“ ziehen.
+BoltType ist (noch) nicht bei Apple notarisiert – beim ersten Öffnen einmalig erlauben:
 Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“.
 
 **Aus dem Quellcode** (braucht nur die Xcode Command Line Tools, kein Apple-Konto):
@@ -33,14 +33,14 @@ Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“.
 ```
 
 ### Windows (10 ab 1809, 11)
-`Riffex-<Version>-Windows-Setup.exe` ausführen – installiert pro Benutzer, **ohne Administratorrechte**,
+`BoltType-<Version>-Windows-Setup.exe` ausführen – installiert pro Benutzer, **ohne Administratorrechte**,
 optional mit Autostart und Eintrag in Claude Code. Deinstallation über „Apps“; dabei kannst du auch Keys und Einstellungen löschen.
 Windows SmartScreen warnt bei noch unbekannten Programmen: „Weitere Informationen“ → „Trotzdem ausführen“.
 
 **Aus dem Quellcode:** .NET 8 SDK + [Inno Setup 6](https://jrsoftware.org/isinfo.php), dann `pwsh windows/scripts/build.ps1`.
 
 ## Einrichten
-1. Riffex starten – die Einstellungen öffnen sich beim ersten Mal auf „Erkennung“.
+1. BoltType starten – die Einstellungen öffnen sich beim ersten Mal auf „Erkennung“.
 2. Anbieter wählen und API-Key einfügen (Feld, ⌘V/Strg+V oder Knopf „Einfügen“) → Speichern → Testen.
 3. Mac: Mikrofon + Bedienungshilfen erlauben. Windows: Einstellungen → Datenschutz → Mikrofon → „Desktop-Apps Zugriff erlauben“.
 
@@ -57,9 +57,9 @@ Die Kosten rechnet der Anbieter direkt mit dir ab.
 ## Claude Code (optional)
 Einstellungen → Claude → Befehl kopieren und im Terminal ausführen, z. B. am Mac:
 ```bash
-claude mcp add --scope user riffex -- /Applications/Riffex.app/Contents/MacOS/riffex-mcp
+claude mcp add --scope user bolttype -- /Applications/BoltType.app/Contents/MacOS/bolttype-mcp
 ```
-Danach kann Claude mit `mcp__riffex__ask_user_dictation` Fragen stellen; die Frage erscheint als Karte neben der Kugel.
+Danach kann Claude mit `mcp__bolttype__ask_user_dictation` Fragen stellen; die Frage erscheint als Karte neben der Kugel.
 
 ## Datenschutz & Sicherheit
 - **Keine Telemetrie, kein eigener Server.** Audio geht nur an den gewählten Anbieter.
@@ -74,9 +74,9 @@ Danach kann Claude mit `mcp__riffex__ask_user_dictation` Fragen stellen; die Fra
 Sicherheitslücke gefunden? Siehe [SECURITY.md](SECURITY.md).
 
 ## Projektaufbau
-- `Sources/` – macOS-App (Swift, AppKit + SwiftUI) und `riffex-mcp` (stdio⇄HTTP-Brücke für Claude Code). Details: [docs/MAC-DETAILS.md](docs/MAC-DETAILS.md)
-- `windows/` – Windows-App (C#/.NET 8, WPF): `Riffex.Core` (plattformneutral: Erkennung, Live, Nachbearbeitung, MCP – mit Tests),
-  `Riffex` (Oberfläche, Tastatur, Mikrofon, Einfügen), `riffex-mcp` (Brücke, nativ kompiliert), `installer/` (Inno Setup).
+- `Sources/` – macOS-App (Swift, AppKit + SwiftUI) und `bolttype-mcp` (stdio⇄HTTP-Brücke für Claude Code). Details: [docs/MAC-DETAILS.md](docs/MAC-DETAILS.md)
+- `windows/` – Windows-App (C#/.NET 8, WPF): `BoltType.Core` (plattformneutral: Erkennung, Live, Nachbearbeitung, MCP – mit Tests),
+  `BoltType` (Oberfläche, Tastatur, Mikrofon, Einfügen), `bolttype-mcp` (Brücke, nativ kompiliert), `installer/` (Inno Setup).
 - `.github/workflows/build.yml` – baut und testet beide Versionen, inkl. Ende-zu-Ende-Selbsttest unter Windows.
 
 ## Lizenz
@@ -86,7 +86,7 @@ Der Quellcode ist einsehbar, aber **nicht Open Source** im Sinne der OSI.
 ---
 
 ## English
-Riffex is a small dictation app for macOS and Windows: hold a key (right ⌘ / right Ctrl), speak, release – the text is typed
+BoltType is a small dictation app for macOS and Windows: hold a key (right ⌘ / right Ctrl), speak, release – the text is typed
 where your cursor is. Bring your own API key (ElevenLabs, OpenAI, Gemini, Groq or any OpenAI-compatible endpoint), live
 streaming recognition, optional AI clean-up, and an MCP tool (`ask_user_dictation`) so Claude Code can ask you questions by voice.
 Keys stay in the OS credential store, no telemetry, no audio on disk. The UI is currently German.

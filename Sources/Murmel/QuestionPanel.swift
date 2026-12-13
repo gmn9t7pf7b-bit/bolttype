@@ -159,7 +159,7 @@ struct QuestionCard: View {
                     .opacity(0.55 + Double(controller.level) * 0.45)
             }
         } else {
-            shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.6)
+            shape.strokeBorder(DS.hairline, lineWidth: 0.6)
         }
     }
 }

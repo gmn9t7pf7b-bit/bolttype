@@ -1,7 +1,8 @@
-# Riffex (früher Murmel) – Entwickler-Notizen
+# BoltType (früher Riffex, davor Murmel) – Entwickler-Notizen
 
 - Swift Package, zwei Targets: `Murmel` (App, AppKit+SwiftUI, LSUIElement) und `murmel-mcp` (stdio⇄HTTP-Brücke für Claude Code).
-- Seit 2026-12-11 heißt die App **Riffex** (`/Applications/Riffex.app`, MCP `riffex` → `mcp__riffex__ask_user_dictation`, Binary `riffex-mcp`).
+- Seit 2026-12-13 heißt die App **BoltType** (`/Applications/BoltType.app`, MCP `bolttype` → `mcp__bolttype__ask_user_dictation`, Binary `bolttype-mcp`,
+  Repo `gmn9t7pf7b-bit/bolttype`, Windows-Projekte `windows/src/BoltType*`). Vorher Riffex (11.–13.12.), davor Murmel.
   Intern bewusst weiter „murmel“: Bundle-ID `com.jojuworld.murmel` (Mikrofon/Bedienungshilfen-Freigabe, Schlüsselbund, UserDefaults),
   Ordner `~/Library/Application Support/Murmel` (MCP-Token), Swift-Targets/Ordner `Murmel` + `murmel-mcp`, Build: `./scripts/build.sh install`.
 - Dateien: `DictationController` (Zustandsmaschine, Fragen-Warteschlange), `Orb.swift` (Kugel-Fenster + Canvas-Animation),
@@ -9,7 +10,7 @@
   `LiveTranscriber` (WebSocket-Live-Erkennung, drei Dialekte: ElevenLabs/OpenAI/Gemini), `PostProcessor` (Chat-Completions-Nachbearbeitung),
   `HotkeyManager` (Halte-Taste via NSEvent-Monitor, Umschalt-Kürzel via Carbon RegisterEventHotKey), `TextInserter` (AX-Fokusprüfung + ⌘V).
 - UI-Screenshots ohne Bildschirmfreigabe: `swift build && MURMEL_SNAPSHOT=/pfad .build/debug/Murmel` (nur Debug-Build).
-- Claude-Buddy-Hook (`~/.claude/settings.json`) matcht bisher nur `mcp__spokenly__ask_user_dictation` – für Murmel ggf. `mcp__riffex__ask_user_dictation` ergänzen.
+- Claude-Buddy-Hook (`~/.claude/settings.json`) matcht bisher nur `mcp__spokenly__ask_user_dictation` – für BoltType ggf. `mcp__bolttype__ask_user_dictation` ergänzen.
 - Design-Tokens + gemeinsame Bausteine in `Design.swift` (`Brand.name` = Produktname an EINER Stelle, `Glass`, `WaveformBars`, `KeyCap`, `AppMark`).
 - Swift-Sprachmodus 5 (tools-version 5.9), damit Concurrency-Checks nicht blockieren.
 
@@ -93,3 +94,11 @@
   Meetings, KI-Assistenten, Verlauf, Info. Deinstallation löscht auf Wunsch auch Verlauf/Meetings/Modell. CI grün (68 Tests, Installer, Smoke-Test).
   Mac-CI hat älteres Xcode → SpeechAnalyzer-Code hinter `#if canImport(FoundationModels)`.
   NICHT von Hand getestet (kein Windows-PC): alles Neue auf Windows, v. a. WASAPI-Meetings, sherpa-Download/-Erkennung, Updater.
+- 2026-12-13: **Umbenannt in BoltType** (Jonas' Wahl; „Bolt“ = Blitz, Anlehnung an Blitztext). Markenrecherche: Websuche ohne Treffer für
+  „BoltType“, TMview/DPMA/EUIPO von hier nicht erreichbar → Jonas prüft selbst. Domains bolttype.com/.app/.io/.ai waren frei (nicht gekauft).
+  Alles umbenannt (Code, Windows-Projekte/Namespaces/Installer, Skripte, CI, Doku), Version **1.3.0**. Intern bleiben Bundle-ID
+  `com.jojuworld.murmel`, Ordner `Application Support/Murmel`, Swift-Targets `Murmel`/`murmel-mcp` (Freigaben + Keys bleiben).
+  Windows: Daten jetzt `%APPDATA%\BoltType`, Keys `BoltType:apikey.*` (keine Migration – es gab noch keine Windows-Installation).
+  Feedback-Worker kennt App-Id `bolttype` (riffex bleibt gültig), lokal committet, Deploy offen. Claude-Code-MCP `riffex` → `bolttype`.
+  Design: „Onyx“ statt flachem Schwarz – Graphit mit leichter Kühle, weiches Licht von oben, Kante als Lichtverlauf (`DS.onyxTop/onyxBottom/hairline`,
+  Windows `Theme.Glass/Card/Hairline` als Verläufe).

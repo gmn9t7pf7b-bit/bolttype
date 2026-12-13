@@ -1,4 +1,4 @@
-# Riffex (früher Murmel) – Diktieren mit kleiner Kugel
+# BoltType (früher Murmel) – Diktieren mit kleiner Kugel
 
 Native macOS-App (Swift, Intel + Apple Silicon, ab macOS 14) zum Diktieren per Cloud-Erkennung mit eigenem API-Key.
 Eigene Alternative zu Spokenly, gebaut am 2026-12-10.
@@ -18,13 +18,13 @@ Eigene Alternative zu Spokenly, gebaut am 2026-12-10.
   Sonst bleibt der Text in der Zwischenablage (⌘V).
 
 ## Rückfragen von Claude (MCP)
-Riffex bringt einen MCP-Server mit (`ask_user_dictation`, gleiche Schnittstelle wie bei Spokenly: `questions: [String]`).
+BoltType bringt einen MCP-Server mit (`ask_user_dictation`, gleiche Schnittstelle wie bei Spokenly: `questions: [String]`).
 Eingetragen in Claude Code (User-Scope):
 ```
-claude mcp add --scope user riffex -- /Applications/Riffex.app/Contents/MacOS/riffex-mcp
+claude mcp add --scope user bolttype -- /Applications/BoltType.app/Contents/MacOS/bolttype-mcp
 ```
 Frage erscheint als Karte neben der Kugel, Aufnahme startet sofort. Enter = fertig, Esc = überspringen, oder tippen.
-Werkzeugname in Claude Code: `mcp__riffex__ask_user_dictation`.
+Werkzeugname in Claude Code: `mcp__bolttype__ask_user_dictation`.
 
 ## Erkennung (seit 2026-12-11: Anbieter + Live)
 Einstellungen → Erkennung: **Art** (Live oder Normal) → **Anbieter** → **API-Key** → **Modell** (freies Feld + Vorschläge).
@@ -50,7 +50,7 @@ Signiert mit dem Apple-Development-Zertifikat → Mikrofon/Bedienungshilfen-Frei
 
 ## Sicherheit (geprüft 2026-12-10, security-audit Guidance-Modus)
 - API-Keys nur im macOS-Schlüsselbund (`WhenUnlockedThisDeviceOnly`), nie in Dateien/Logs.
-- MCP-HTTP-Server nur auf `127.0.0.1:51190`, Bearer-Token (32 Byte Zufall, Datei `~/Library/Application Support/Riffex/mcp.json`, 0600, Ordner 0700),
+- MCP-HTTP-Server nur auf `127.0.0.1:51190`, Bearer-Token (32 Byte Zufall, Datei `~/Library/Application Support/BoltType/mcp.json`, 0600, Ordner 0700),
   Vergleich in konstanter Zeit, Host-Header-Prüfung (gegen DNS-Rebinding), Anfragen mit `Origin` (Browser) werden abgewiesen, Body ≤ 1 MB, max. 10 Fragen à 4000 Zeichen.
 - Erkennungs-Endpunkt nur per https/wss (http nur für localhost); Modellnamen werden geprüft (landen in URLs).
 - Live: ephemere URLSession, Puffer begrenzt (2 Min. beim Verbindungsaufbau, Nachrichten ≤ 4 MB), Abbruch-Timeout 15 s.

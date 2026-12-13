@@ -114,7 +114,7 @@ final class SystemAudioRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
     private var pcm = Data()
     private var converter: AVAudioConverter?
     private let outFmt = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
-    private let queue = DispatchQueue(label: "riffex.systemaudio")
+    private let queue = DispatchQueue(label: "bolttype.systemaudio")
     var onLevel: ((Float) -> Void)?
     var maxBytes = 16000 * 2 * 3600 * 4
 

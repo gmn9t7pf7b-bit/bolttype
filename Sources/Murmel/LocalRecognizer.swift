@@ -71,7 +71,7 @@ enum LocalRecognizer {
             try await req.downloadAndInstall()
         }
         // The analyzer reads from a file: write the recording briefly to a private temp file, delete right after.
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("riffex-\(UUID().uuidString).wav")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bolttype-\(UUID().uuidString).wav")
         try wav.write(to: url, options: [.atomic, .completeFileProtection])
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         defer { try? FileManager.default.removeItem(at: url) }

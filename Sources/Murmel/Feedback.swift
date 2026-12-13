@@ -53,7 +53,7 @@ enum FeedbackSender {
     /// Schickt das Feedback. Liefert nil bei Erfolg, sonst eine verständliche Fehlermeldung.
     static func send(kategorie: FeedbackKategorie, text: String, kontakt: String) async -> String? {
         var body: [String: String] = [
-            "app": "riffex",
+            "app": "bolttype",
             "kategorie": kategorie.rawValue,
             "text": String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxText)),
             "version": appVersion,

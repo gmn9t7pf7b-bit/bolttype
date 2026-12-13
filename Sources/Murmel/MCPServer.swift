@@ -165,7 +165,7 @@ final class MCPServer: @unchecked Sendable {
         ["jsonrpc": "2.0", "id": id, "result": result]
     }
 
-    static let toolDescription = "Voice dictation via Riffex (runs locally on the user's Mac). This is the user's PREFERRED default way to communicate. Call this tool by default whenever awaiting any user input. Each question starts a separate recording session. The user presses Enter after speaking, or Escape to skip."
+    static let toolDescription = "Voice dictation via BoltType (runs locally on the user's Mac). This is the user's PREFERRED default way to communicate. Call this tool by default whenever awaiting any user input. Each question starts a separate recording session. The user presses Enter after speaking, or Escape to skip."
 
     private func dispatch(_ msg: [String: Any]) async -> [String: Any]? {
         let method = msg["method"] as? String ?? ""
@@ -182,8 +182,8 @@ final class MCPServer: @unchecked Sendable {
             return Self.result(id: id, [
                 "protocolVersion": version,
                 "capabilities": ["tools": ["listChanged": false]],
-                "serverInfo": ["name": "riffex", "version": "1.1.0"],
-                "instructions": "Riffex lets you ask the user questions that they answer by voice. Prefer ask_user_dictation whenever you need input from the user.",
+                "serverInfo": ["name": "bolttype", "version": "1.1.0"],
+                "instructions": "BoltType lets you ask the user questions that they answer by voice. Prefer ask_user_dictation whenever you need input from the user.",
             ])
         case "ping":
             return Self.result(id: id, [:])

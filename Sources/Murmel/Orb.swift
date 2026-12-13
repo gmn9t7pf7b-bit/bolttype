@@ -45,7 +45,7 @@ struct IndicatorView: View {
                 .background(Glass().clipShape(Capsule(style: .continuous)))
                 .overlay(
                     Capsule(style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
+                        .strokeBorder(DS.hairline, lineWidth: 0.6)
                 )
                 .shadow(color: .black.opacity(0.35), radius: 10, y: 4), d: d)
         }

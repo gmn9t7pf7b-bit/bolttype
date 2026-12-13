@@ -66,14 +66,14 @@ func forward(_ line: String) async {
         do {
             let (data, status) = try await post(body, config: config)
             if status == 200, !data.isEmpty { emit(data) }
-            else if status != 202, let id { emitError(id: id, "Riffex antwortete mit HTTP \(status)") }
+            else if status != 202, let id { emitError(id: id, "BoltType antwortete mit HTTP \(status)") }
             return
         } catch {
             if !launched { launchApp(); launched = true }
             if attempt < 19 { try? await Task.sleep(nanoseconds: 500_000_000) }
         }
     }
-    if let id { emitError(id: id, "Riffex läuft nicht – bitte die Riffex-App starten.") }
+    if let id { emitError(id: id, "BoltType läuft nicht – bitte die BoltType-App starten.") }
 }
 
 let group = DispatchGroup()

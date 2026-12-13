@@ -3,7 +3,7 @@ import Foundation
 
 /// Eigene, weiche Start-/Stopp-Töne: zwei Glockennoten (Start aufsteigend E5→H5, Stopp absteigend H5→E5)
 /// mit sanftem Einschwingen, leichter Schwebung und kurzem Raumhall. Wird beim Start einmal im Speicher
-/// erzeugt – keine Tondateien, keine Systemtöne. Gleiche Synthese wie windows/src/Riffex/Sounds.cs.
+/// erzeugt – keine Tondateien, keine Systemtöne. Gleiche Synthese wie windows/src/BoltType/Sounds.cs.
 enum Chimes {
     private static let sampleRate = 44_100.0
     private static let e5 = 659.25, b5 = 987.77

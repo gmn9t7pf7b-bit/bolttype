@@ -3,16 +3,16 @@ import os
 import SwiftUI
 
 /// Single place for the product name, so renaming the app is one edit.
-/// Latency log (Konsole.app → Prozess „Riffex“, Kategorie „timing“). Only durations, never text.
+/// Latency log (Konsole.app → Prozess „BoltType“, Kategorie „timing“). Only durations, never text.
 enum Timing {
     private static let logger = Logger(subsystem: "com.jojuworld.murmel", category: "timing")
     static func log(_ s: String) { logger.info("\(s, privacy: .public)") }
 }
 
 enum Brand {
-    static let name = "Riffex"
+    static let name = "BoltType"
     /// GitHub repository whose releases carry the updates (owner/name).
-    static let updateRepo = "gmn9t7pf7b-bit/riffex"
+    static let updateRepo = "gmn9t7pf7b-bit/bolttype"
 }
 
 /// Apple-style design tokens: dark glass, SF Pro, one iridescent accent (like the Apple Intelligence glow).
@@ -41,12 +41,23 @@ struct Glass: View {
     static var snapshotMode = false
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(white: 0.085), Color(white: 0.012)],
-                           startPoint: .top, endPoint: .bottom)
-            LinearGradient(colors: [Color.white.opacity(0.06), .clear],
-                           startPoint: .top, endPoint: .center)
+            // Tiefes Graphit mit einem Hauch Kühle (wirkt teurer als neutrales Grau), unten fast reines Schwarz.
+            LinearGradient(colors: [DS.onyxTop, DS.onyxBottom], startPoint: .top, endPoint: .bottom)
+            // Weiches Licht von oben, wie auf poliertem Stein.
+            RadialGradient(colors: [Color.white.opacity(0.07), .clear],
+                           center: UnitPoint(x: 0.5, y: -0.15), startRadius: 0, endRadius: 140)
+            LinearGradient(colors: [Color.white.opacity(0.035), .clear],
+                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45))
         }
     }
+}
+
+extension DS {
+    static let onyxTop = Color(red: 0.072, green: 0.074, blue: 0.084)
+    static let onyxBottom = Color(red: 0.010, green: 0.010, blue: 0.013)
+    /// Edelkante: oben heller Lichtrand, unten fast unsichtbar.
+    static let hairline = LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)],
+                                         startPoint: .top, endPoint: .bottom)
 }
 
 /// Real behind-window blur (the desktop shows through), always dark like the Dynamic Island / Siri.
