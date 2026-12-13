@@ -99,6 +99,6 @@
   Alles umbenannt (Code, Windows-Projekte/Namespaces/Installer, Skripte, CI, Doku), Version **1.3.0**. Intern bleiben Bundle-ID
   `com.jojuworld.murmel`, Ordner `Application Support/Murmel`, Swift-Targets `Murmel`/`murmel-mcp` (Freigaben + Keys bleiben).
   Windows: Daten jetzt `%APPDATA%\BoltType`, Keys `BoltType:apikey.*` (keine Migration – es gab noch keine Windows-Installation).
-  Feedback-Worker kennt App-Id `bolttype` (riffex bleibt gültig), lokal committet, Deploy offen. Claude-Code-MCP `riffex` → `bolttype`.
+  Feedback-Worker kennt App-Id `bolttype` (riffex bleibt gültig), deployt 2026-12-13. Release v1.3.0 (DMG + Windows-Setup) liegt im privaten Repo. Claude-Code-MCP `riffex` → `bolttype`.
   Design: „Onyx“ statt flachem Schwarz – Graphit mit leichter Kühle, weiches Licht von oben, Kante als Lichtverlauf (`DS.onyxTop/onyxBottom/hairline`,
   Windows `Theme.Glass/Card/Hairline` als Verläufe).
