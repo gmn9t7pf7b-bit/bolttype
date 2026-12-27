@@ -1,7 +1,7 @@
-# BoltType
+# Orbinkle
 
 **Sprechen statt tippen – auf macOS und Windows.** Taste halten, sprechen, loslassen: Der Text steht dort, wo dein Cursor ist.
-Eine kleine Kugel zeigt, dass BoltType zuhört.
+Eine kleine Kugel zeigt, dass Orbinkle zuhört. Bis Version 1.5.1 hieß die App BoltType.
 
 ## Installieren
 
@@ -17,20 +17,20 @@ curl -fsSL https://raw.githubusercontent.com/gmn9t7pf7b-bit/bolttype/main/instal
 irm https://raw.githubusercontent.com/gmn9t7pf7b-bit/bolttype/main/install.ps1 | iex
 ```
 
-Beide Befehle laden die aktuelle Version, prüfen die Prüfsumme, installieren und starten BoltType. Der gleiche Befehl aktualisiert auch.
+Beide Befehle laden die aktuelle Version, prüfen die Prüfsumme, installieren und starten Orbinkle. Der gleiche Befehl aktualisiert auch.
 
 ### Oder als Datei
 | | Download |
 |---|---|
-| macOS | [BoltType-macOS.dmg](https://github.com/gmn9t7pf7b-bit/bolttype/releases/latest/download/BoltType-macOS.dmg) |
-| Windows | [BoltType-Windows-Setup.exe](https://github.com/gmn9t7pf7b-bit/bolttype/releases/latest/download/BoltType-Windows-Setup.exe) |
+| macOS | [Orbinkle-macOS.dmg](https://github.com/gmn9t7pf7b-bit/bolttype/releases/latest/download/Orbinkle-macOS.dmg) |
+| Windows | [Orbinkle-Windows-Setup.exe](https://github.com/gmn9t7pf7b-bit/bolttype/releases/latest/download/Orbinkle-Windows-Setup.exe) |
 
-BoltType ist noch nicht bei Apple und Microsoft signiert. Bei Downloads über den Browser fragt das System deshalb einmal nach:
+Orbinkle ist noch nicht bei Apple und Microsoft signiert. Bei Downloads über den Browser fragt das System deshalb einmal nach:
 macOS → Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“. Windows → „Weitere Informationen“ → „Trotzdem ausführen“.
 Mit den Befehlen oben entfällt das in der Regel. Verwaltete Firmenrechner und die „Intelligente App-Steuerung“ von Windows 11 können unsignierte Programme trotzdem sperren.
 
 ## Einrichten
-1. BoltType starten, die Einstellungen öffnen sich auf „Erkennung“.
+1. Orbinkle starten, die Einstellungen öffnen sich auf „Erkennung“.
 2. Anbieter wählen (ElevenLabs, OpenAI, Google Gemini, Groq oder eigener) und deinen API-Key einfügen – oder **„Auf dem Gerät“** wählen: offline, ohne Konto, ohne Kosten.
 3. Mac: Mikrofon und Bedienungshilfen erlauben. Windows: Mikrofon für Desktop-Apps erlauben.
 
@@ -54,5 +54,5 @@ Schlüsselbund bzw. in der Windows-Anmeldeinformationsverwaltung, der Verlauf is
 Kostenlos nutzbar, auch beruflich. Verändern nur mit schriftlicher Erlaubnis – siehe [LICENSE](LICENSE). Der Quellcode ist nicht öffentlich.
 
 ---
-**English:** Hold a key, speak, release – BoltType types the text where your cursor is. Use the one-line installers above. Bring your own API key
+**English:** Hold a key, speak, release – Orbinkle types the text where your cursor is. Use the one-line installers above. Bring your own API key
 or use on-device recognition. The UI is currently in German.
